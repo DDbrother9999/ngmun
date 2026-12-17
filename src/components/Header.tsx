@@ -8,6 +8,7 @@ import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import SidebarDrawer from "./SidebarDrawer";
 import { FEATURES } from "@/config/features";
+import { useRegistrationOpen } from "./RegistrationStatus";
 //import getConfig from "next/config";
 
 //const { publicRuntimeConfig } = getConfig();
@@ -16,6 +17,7 @@ const basePath = '/ngmun';
 
 export default function Navbar() {
   const pathname = usePathname();
+  const registrationOpen = useRegistrationOpen();
   const [scrolled, setScrolled] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
@@ -34,7 +36,7 @@ export default function Navbar() {
 
   const navItems = [
     { name: "Home", href: "/", enabled: true },
-    { name: "Register", href: "/register", enabled: FEATURES.REGISTRATION_OPEN },
+    { name: "Register", href: "/register", enabled: registrationOpen },
     { name: "Event Information", href: "/info", enabled: FEATURES.SHOW_EVENT_INFO },
     { name: "Committees", href: "/committees", enabled: FEATURES.SHOW_COMMITTEES },
     { name: "Staff", href: "/staff", enabled: FEATURES.SHOW_STAFF },

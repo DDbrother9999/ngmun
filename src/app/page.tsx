@@ -12,6 +12,7 @@ import Link from "next/link";
 import {useScrollAnimation, AnimateOnScroll} from "@/lib/ScrollUtils";
 import {CONFERENCE, FEATURES} from "@/config/features";
 import NotifySignup from "@/components/NotifySignup";
+import {useRegistrationOpen} from "@/components/RegistrationStatus";
 import {leadershipTeam} from "@/StaffData/Staff";
 //import getConfig from "next/config";
 
@@ -49,6 +50,7 @@ export default function Home() {
     const [hasScrolled, setHasScrolled] = useState(false);
 
     const scrollY = useScrollAnimation();
+    const registrationOpen = useRegistrationOpen();
 
     useEffect(() => {
         if (scrollY > 50 && !hasScrolled) {
@@ -110,7 +112,7 @@ export default function Home() {
                         {CONFERENCE.date}
                     </p>
 
-                    {FEATURES.REGISTRATION_OPEN ? (
+                    {registrationOpen ? (
                         <Link href="/register">
                             <Button
                                 variant="expandIcon"

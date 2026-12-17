@@ -1,7 +1,6 @@
 // Flip these to bring the full site back online for NGMUN IX.
 export const FEATURES = {
   SAVE_THE_DATE: true,
-  REGISTRATION_OPEN: false,
   SHOW_EVENT_INFO: true,
   SHOW_EVENT_INFO_CARD: false,
   SHOW_COMMITTEES: true,

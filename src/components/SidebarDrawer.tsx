@@ -5,7 +5,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from "framer-motion";
-import { CONFERENCE, FEATURES } from "@/config/features";
+import { CONFERENCE } from "@/config/features";
+import { useRegistrationOpen } from "./RegistrationStatus";
 
 interface SidebarDrawerProps {
   isOpen: boolean;
@@ -15,6 +16,7 @@ interface SidebarDrawerProps {
 
 export default function SidebarDrawer({ isOpen, onClose, navItems }: SidebarDrawerProps) {
   const pathname = usePathname();
+  const registrationOpen = useRegistrationOpen();
 
   return (
       <AnimatePresence>
@@ -84,7 +86,7 @@ export default function SidebarDrawer({ isOpen, onClose, navItems }: SidebarDraw
                 {/* Footer */}
                 <div className="absolute bottom-0 left-0 right-0 p-6 border-t">
                   <div className="flex flex-col gap-2">
-                    {FEATURES.REGISTRATION_OPEN ? (
+                    {registrationOpen ? (
                         <>
                           <p className="text-sm text-gray-500">
                             Join us at {CONFERENCE.name}

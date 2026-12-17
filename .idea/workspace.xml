@@ -5,7 +5,19 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="18de2ee7-0871-4ab4-8d79-70fa87d751b7" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/package-lock.json" beforeDir="false" afterPath="$PROJECT_DIR$/package-lock.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/package.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/scripts/apps-script/Code.gs" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/apps-script/Code.gs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/app/info/EventInfoContent.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/info/EventInfoContent.tsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/app/layout.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/layout.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/app/page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/page.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/app/register/page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/register/page.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/components/Header.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/Header.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/components/NotifySignup.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/NotifySignup.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/components/SidebarDrawer.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/SidebarDrawer.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/config/features.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/config/features.ts" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -13,7 +25,7 @@
     <option name="LAST_RESOLUTION" value="IGNORE" />
   </component>
   <component name="EmbeddingIndexingInfo">
-    <option name="cachedIndexableFilesCount" value="88" />
+    <option name="cachedIndexableFilesCount" value="115" />
     <option name="fileBasedEmbeddingIndicesEnabled" value="true" />
   </component>
   <component name="Git.Settings">
@@ -41,23 +53,23 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="2.285170309968002" />
-      <entry key="MS500" value="5.471127294416668" />
-      <entry key="S2" value="7.804138599859254" />
-      <entry key="S5" value="8.487934976471195" />
-      <entry key="S10" value="8.737935631385472" />
-      <entry key="S30" value="8.912015744767883" />
-      <entry key="S60" value="9.22266890569197" />
-      <entry key="M2" value="14.864801773431081" />
-      <entry key="M5" value="55.827687451784854" />
-      <entry key="M10" value="122.76838915416592" />
-      <entry key="M15" value="179.64866054211035" />
-      <entry key="M30" value="295.3630945240356" />
-      <entry key="H1" value="400.3376931168817" />
-      <entry key="H2" value="473.182213708822" />
-      <entry key="H4" value="516.4022199596152" />
-      <entry key="D1" value="556.4963182786698" />
-      <entry key="W1" value="563.7748667072239" />
+      <entry key="MS100" value="1.1674602423028202" />
+      <entry key="MS500" value="5.102146002979167" />
+      <entry key="S2" value="17.91305075868755" />
+      <entry key="S5" value="30.31289983440936" />
+      <entry key="S10" value="38.899078549871305" />
+      <entry key="S30" value="47.8581470550989" />
+      <entry key="S60" value="50.97671819764874" />
+      <entry key="M2" value="57.708855164814665" />
+      <entry key="M5" value="98.4966677209338" />
+      <entry key="M10" value="165.3965091990511" />
+      <entry key="M15" value="222.38282052198565" />
+      <entry key="M30" value="338.5330482585573" />
+      <entry key="H1" value="444.10612953211626" />
+      <entry key="H2" value="517.4565334468297" />
+      <entry key="H4" value="561.0067658112715" />
+      <entry key="D1" value="601.4253655586815" />
+      <entry key="W1" value="608.7645997859231" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -79,23 +91,23 @@
       <entry key="W1" value="0.0" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="2.196244587944118" />
-      <entry key="MS500" value="5.413192596954469" />
-      <entry key="S2" value="7.78196960780979" />
-      <entry key="S5" value="8.47818907072582" />
-      <entry key="S10" value="8.732903354963016" />
-      <entry key="S30" value="8.910301523118992" />
-      <entry key="S60" value="9.2217888130519" />
-      <entry key="M2" value="14.864159891080117" />
-      <entry key="M5" value="55.82674474355242" />
-      <entry key="M10" value="122.76699986335625" />
-      <entry key="M15" value="179.64700675436265" />
-      <entry key="M30" value="295.3613954744902" />
-      <entry key="H1" value="400.3364136471667" />
-      <entry key="H2" value="473.1814198669051" />
-      <entry key="H4" value="516.4017766691667" />
-      <entry key="D1" value="556.4962371697034" />
-      <entry key="W1" value="563.7748549320402" />
+      <entry key="MS100" value="0.31449575087643394" />
+      <entry key="MS500" value="4.761562862856399" />
+      <entry key="S2" value="17.79639682086045" />
+      <entry key="S5" value="30.25660358656633" />
+      <entry key="S10" value="38.86736316708391" />
+      <entry key="S30" value="47.84625008651433" />
+      <entry key="S60" value="50.9705324166543" />
+      <entry key="M2" value="57.70551709974071" />
+      <entry key="M5" value="98.49465140440896" />
+      <entry key="M10" value="165.39459016156206" />
+      <entry key="M15" value="222.3808165413815" />
+      <entry key="M30" value="338.5311742931953" />
+      <entry key="H1" value="444.1047613221554" />
+      <entry key="H2" value="517.4556944990677" />
+      <entry key="H4" value="561.0062997028" />
+      <entry key="D1" value="601.4252806010898" />
+      <entry key="W1" value="608.7645874596888" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -109,40 +121,41 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "CidrDebugProfileConversion": "true",
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "RunOnceActivity.MCP Project settings loaded": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
-    "RunOnceActivity.cidr.known.project.marker": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "RunOnceActivity.readMode.enableVisualFormatting": "true",
-    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
-    "cidr.known.project.marker": "true",
-    "codeWithMe.voiceChat.enabledByDefault": "false",
-    "com.intellij.ml.llm.matterhorn.ej.ui.settings.DefaultModelSelectionForGA.v1": "true",
-    "git-widget-placeholder": "main",
-    "js.debugger.nextJs.config.created.client": "true",
-    "js.debugger.nextJs.config.created.server": "true",
-    "junie.onboarding.icon.badge.shown": "true",
-    "kotlin-language-version-configured": "true",
-    "last_opened_file_path": "/Users/ddbrother/Github/ngmun",
-    "node.js.detected.package.eslint": "true",
-    "node.js.detected.package.tslint": "true",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.tslint": "(autodetect)",
-    "nodejs_package_manager_path": "npm",
-    "project.structure.last.edited": "SDKs",
-    "project.structure.proportion": "0.0",
-    "project.structure.side.proportion": "0.2",
-    "python.packages.toolwindow.project.migrated.to.right.top.v2": "true",
-    "to.speed.mode.migration.done": "true",
-    "ts.external.directory.path": "/Users/ddbrother/Github/ngmun/node_modules/typescript/lib",
-    "vue.rearranger.settings.migration": "true"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;CidrDebugProfileConversion&quot;: &quot;true&quot;,
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.MCP Project settings loaded&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.cidr.known.project.marker&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.readMode.enableVisualFormatting&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;cidr.known.project.marker&quot;: &quot;true&quot;,
+    &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
+    &quot;com.intellij.ml.llm.matterhorn.ej.ui.settings.DefaultModelSelectionForGA.v1&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
+    &quot;js.debugger.nextJs.config.created.client&quot;: &quot;true&quot;,
+    &quot;js.debugger.nextJs.config.created.server&quot;: &quot;true&quot;,
+    &quot;junie.onboarding.icon.badge.shown&quot;: &quot;true&quot;,
+    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
+    &quot;last_opened_file_path&quot;: &quot;/Users/ddbrother/Github/ngmun&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;project.structure.last.edited&quot;: &quot;SDKs&quot;,
+    &quot;project.structure.proportion&quot;: &quot;0.0&quot;,
+    &quot;project.structure.side.proportion&quot;: &quot;0.2&quot;,
+    &quot;python.packages.toolwindow.project.migrated.to.right.top.v2&quot;: &quot;true&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;settings.typescriptcompiler&quot;,
+    &quot;to.speed.mode.migration.done&quot;: &quot;true&quot;,
+    &quot;ts.external.directory.path&quot;: &quot;/Users/ddbrother/Github/ngmun/node_modules/typescript/lib&quot;,
+    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
   }
-}]]></component>
+}</component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
       <recent name="$PROJECT_DIR$/public/profiles" />
@@ -153,12 +166,6 @@
     </key>
   </component>
   <component name="RunManager" selected="npm.Next.js: server-side">
-    <configuration default="true" type="AppleRunConfiguration" factoryName="Application" REDIRECT_INPUT="false" ELEVATE="false" USE_EXTERNAL_CONSOLE="false" EMULATE_TERMINAL="false" PASS_PARENT_ENVS_2="true" IS_LOCATION_SIMULATION_SUPPORTED="false" IS_LOCATION_SIMULATION_ALLOWED="true" APPLICATION_LANGUAGE="IDELaunchSchemeLanguageUseSystemLanguage" APPLICATION_REGION="" DEVELOPMENT_TEAM="" MAKE_ACTIVE="TRUE" SHOULD_DEBUG_EXTENSIONS="false">
-      <embedded_app_extension_list />
-      <method v="2">
-        <option name="com.jetbrains.cidr.execution.CidrBuildBeforeRunTaskProvider$BuildBeforeRunTask" enabled="true" />
-      </method>
-    </configuration>
     <configuration name="Next.js: debug client-side" type="JavascriptDebugType" uri="http://localhost:3000/">
       <method v="2" />
     </configuration>
@@ -309,5 +316,9 @@
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
+  </component>
+  <component name="XSLT-Support.FileAssociations.UIState">
+    <expand />
+    <select />
   </component>
 </project>

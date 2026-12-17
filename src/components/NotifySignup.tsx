@@ -104,7 +104,9 @@ export default function NotifySignup({
     <div className={className}>
       <form
         onSubmit={handleSubmit}
-        className="flex flex-col sm:flex-row gap-3 justify-center items-stretch sm:items-center max-w-md mx-auto"
+        className={`flex flex-col sm:flex-row gap-3 items-stretch sm:items-center max-w-md ${
+          isHero ? "justify-center mx-auto" : ""
+        }`}
       >
         <label htmlFor="notify-email" className="sr-only">
           Email address
@@ -119,19 +121,19 @@ export default function NotifySignup({
           }}
           placeholder={CONFERENCE.email}
           autoComplete="email"
-          className={`flex-1 h-12 rounded-md px-4 text-base outline-none transition-all duration-300 ${
+          className={`flex-1 h-12 px-4 text-base outline-none transition-all duration-300 ${
             isHero
-              ? "backdrop-blur-sm bg-white/10 border border-white/50 text-white placeholder:text-white/60 focus:bg-white/20"
+              ? "rounded-md backdrop-blur-sm bg-white/10 border border-white/50 text-white placeholder:text-white/60 focus:bg-white/20"
               : "bg-white border border-gray-300 text-gray-900 placeholder:text-gray-400 focus:border-[#4A90E2]"
           }`}
         />
         <Button
           type="submit"
           disabled={status === "submitting"}
-          className={`h-12 px-6 text-base font-medium rounded-md transition-all duration-300 ${
+          className={`h-12 px-6 text-base font-medium transition-all duration-300 ${
             isHero
-              ? "backdrop-blur-sm bg-white/10 hover:bg-white/20 border border-white/50 text-white"
-              : "bg-[#4A90E2] hover:bg-[#3A7BC8] text-white"
+              ? "rounded-md backdrop-blur-sm bg-white/10 hover:bg-white/20 border border-white/50 text-white"
+              : "rounded-none bg-[#4A90E2] hover:bg-[#357ABD] text-white"
           }`}
         >
           {status === "submitting" ? "Signing up..." : "Notify Me"}

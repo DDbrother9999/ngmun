@@ -6,9 +6,11 @@ import Link from "next/link";
 import { Clock, Mail, MapPin, DollarSign, Calendar } from "lucide-react";
 import Image from "next/image";
 import { CONFERENCE, FEATURES } from "@/config/features";
+import { useRegistrationOpen } from "@/components/RegistrationStatus";
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 export default function EventInfoContent() {
+  const registrationOpen = useRegistrationOpen();
   return (
     <main className="min-h-screen bg-gray-50 flex flex-col items-center justify-center">
       {/* Hero section with parallax */}
@@ -236,7 +238,7 @@ export default function EventInfoContent() {
 
           {/* Registration Button */}
           <div className="text-center">
-            {FEATURES.REGISTRATION_OPEN ? (
+            {registrationOpen ? (
               <Link href="/register">
                 <Button className="bg-[#4A90E2] hover:bg-[#357ABD] text-white px-8 py-3 rounded-full">
                   Register Now
