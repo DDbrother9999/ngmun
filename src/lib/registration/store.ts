@@ -1,5 +1,11 @@
 import { REGISTRATION } from "@/config/registration";
-import type { DelegateInput, RegistrationInput, RosterInput } from "./schema";
+import {
+  formatAddress,
+  splitName,
+  type DelegateInput,
+  type RegistrationInput,
+  type RosterInput,
+} from "./schema";
 
 export interface Delegate extends DelegateInput {
   id: string;
@@ -11,8 +17,10 @@ export interface Reservation {
   regId: string;
   createdAt: string;
   school: string;
-  schoolLocation: string;
+  schoolAddress: string;
   advisorName: string;
+  advisorPronouns: string;
+  advisorPronounsOther?: string;
   advisorEmail: string;
   advisorPhone: string;
   seats: number;
@@ -28,7 +36,9 @@ export type ReserveResult =
 
 export type RosterUpdate = RosterInput & { advisorEmail: string };
 
-export type UpdateResult = { status: "updated" | "stale" | "not_found" };
+export type UpdateResult =
+  | { status: "updated"; delegates?: Delegate[]; version?: string }
+  | { status: "stale" | "not_found" };
 
 interface RegistrationStore {
   reserve(input: NewReservation): Promise<ReserveResult>;
@@ -63,25 +73,73 @@ async function callScript<T>(action: string, payload: Record<string, unknown>) {
   return data;
 }
 
+type ScriptDelegate = Omit<Delegate, "firstName" | "lastName"> & {
+  firstName?: string;
+  lastName?: string;
+  name?: string;
+};
+
+type ScriptReservation = Omit<Reservation, "schoolAddress" | "advisorPronouns" | "delegates"> & {
+  schoolAddress?: string;
+  schoolLocation?: string;
+  advisorPronouns?: string;
+  delegates: ScriptDelegate[];
+};
+
+const withFullName = <T extends DelegateInput>(delegate: T) => ({
+  ...delegate,
+  name: [delegate.firstName, delegate.lastName].filter(Boolean).join(" "),
+});
+
+function fromScriptDelegate({ name, ...delegate }: ScriptDelegate): Delegate {
+  if (delegate.firstName !== undefined || delegate.lastName !== undefined) {
+    return { ...delegate, firstName: delegate.firstName ?? "", lastName: delegate.lastName ?? "" };
+  }
+  const oldName = splitName(name ?? "");
+  return { ...delegate, firstName: oldName.first, lastName: oldName.last };
+}
+
+function fromScript({ schoolLocation, ...reservation }: ScriptReservation): Reservation {
+  return {
+    ...reservation,
+    schoolAddress: reservation.schoolAddress ?? schoolLocation ?? "",
+    advisorPronouns: reservation.advisorPronouns ?? "",
+    delegates: reservation.delegates.map(fromScriptDelegate),
+  };
+}
+
 const appsScriptStore: RegistrationStore = {
   async reserve(input) {
     return callScript<ReserveResult>("reserve", {
-      reservation: input,
+      reservation: {
+        ...input,
+        advisorName: `${input.advisorFirstName} ${input.advisorLastName}`,
+        schoolLocation: formatAddress(input),
+        delegates: input.delegates.map(withFullName),
+      },
       idPrefix: REGISTRATION.idPrefix,
     });
   },
 
   async listReservations(email) {
-    const data = await callScript<{ reservations: Reservation[] }>(
+    const data = await callScript<{ reservations: ScriptReservation[] }>(
       "listReservations",
       { email }
     );
-    return data.reservations;
+    return data.reservations.map(fromScript);
   },
 
   async updateDelegates(input) {
-    const data = await callScript<UpdateResult>("updateDelegates", { update: input });
-    return { status: data.status };
+    const data = await callScript<{
+      status: UpdateResult["status"];
+      delegates?: ScriptDelegate[];
+      version?: string;
+    }>("updateDelegates", {
+      update: { ...input, delegates: input.delegates.map(withFullName) },
+    });
+    if (data.status !== "updated") return { status: data.status };
+    if (!data.delegates || typeof data.version !== "string") return { status: "updated" };
+    return { status: "updated", delegates: data.delegates.map(fromScriptDelegate), version: data.version };
   },
 };
 
@@ -97,6 +155,8 @@ function randomCode() {
     (n) => ID_ALPHABET[n % ID_ALPHABET.length]
   ).join("");
 }
+
+const delegateNumber = (n: number) => String(n).padStart(2, "0");
 
 function normalizeSchool(name: string) {
   return name.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -115,13 +175,15 @@ const mockStore: RegistrationStore = {
     const regId = `${REGISTRATION.idPrefix}-${schoolCode}`;
     mockRows.push({
       ...input,
+      advisorName: `${input.advisorFirstName} ${input.advisorLastName}`,
+      schoolAddress: formatAddress(input),
       regId,
       createdAt: new Date().toISOString(),
       seats: input.delegates.length,
       version: "1",
-      delegates: input.delegates.map((delegate) => ({
+      delegates: input.delegates.map((delegate, index) => ({
         ...delegate,
-        id: `${schoolCode}-${randomCode()}`,
+        id: `${schoolCode}-${delegateNumber(index)}`,
         committee: "",
         position: "",
       })),
@@ -145,6 +207,14 @@ const mockStore: RegistrationStore = {
     }
 
     const schoolCode = regId.split("-").pop();
+    const taken = new Set(ids);
+    const newId = () => {
+      let n = 0;
+      while (taken.has(`${schoolCode}-${delegateNumber(n)}`)) n += 1;
+      const id = `${schoolCode}-${delegateNumber(n)}`;
+      taken.add(id);
+      return id;
+    };
     row.delegates = delegates.map((delegate) => {
       const existing = current.get(delegate.id);
       return {
@@ -152,12 +222,12 @@ const mockStore: RegistrationStore = {
         position: "",
         ...existing,
         ...delegate,
-        id: delegate.id || `${schoolCode}-${randomCode()}`,
+        id: delegate.id || newId(),
       };
     });
     row.seats = row.delegates.length;
     row.version = String(Number(row.version) + 1);
-    return { status: "updated" };
+    return { status: "updated", delegates: structuredClone(row.delegates), version: row.version };
   },
 };
 

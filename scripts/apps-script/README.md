@@ -67,8 +67,12 @@ who asked to hear when it opens.
   registration; change it to hand a registration to someone else. Don't edit
   **Registration ID**.
 - **delegates**: the current list, one row per delegate, linked to its school
-  by **Registration ID**. **Delegate ID** is the school's code plus the
-  delegate's own code, like `A3EB6-K9P2Q`. Fill in **Committee** and
+  by **Registration ID**. **Delegate ID** is the school's code plus a
+  two-digit number, like `A3EB6-07`. Numbers count up from 00 and aren't
+  reused when a delegate is removed, so each one means one student in the log.
+  Only once a school has used all 100 do new delegates get a removed
+  delegate's number. Rows made before this change keep IDs like
+  `A3EB6-K9P2Q`. Fill in **Committee** and
   **Position** when you assign them; advisors see both on their registration
   page, and their edits never overwrite them. Don't edit **Delegate ID** or
   **Registration ID**.

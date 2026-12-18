@@ -20,6 +20,6 @@ export const CONFERENCE = {
 
 // Backed by scripts/apps-script/Code.gs. Set to "" to fall back to a mailto: link.
 export const EMAIL_SIGNUP_ENDPOINT =
-  "https://script.google.com/macros/s/AKfycbzGvaNR7qlxU2B6htDRom-EgozfEIYWumCOgx6A6P5vZdWWX9ehfkkSnV4AGdygiC2g5Q/exec";
+  "https://script.google.com/macros/s/AKfycbznWjOQYRdx7l4U7SIUAS8fLB7gu7roQp81lx9Pqy2shiAYI41zynyUO5gsZGrNi-zFnA/exec";
 
 export const EMAIL_SIGNUP_FORM_TYPE = "email_signup";

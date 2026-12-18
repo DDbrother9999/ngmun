@@ -1,17 +1,23 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ZodTypeAny } from "zod";
 import { Field, fieldDescribedBy } from "@/components/ui/field";
 import { CONFERENCE } from "@/config/features";
-import { REGISTRATION, estimatedFee } from "@/config/registration";
+import { REGISTRATION, estimatedFee, feeBreakdown } from "@/config/registration";
 import {
   advisorSchema,
-  delegatesSchema,
+  delegatesStepSchema,
+  formatAddress,
   formatPhone,
+  PRONOUNS,
+  PRONOUNS_OTHER,
+  pronounsLabel,
   registrationSchema,
-  schoolStepSchema,
+  schoolSchema,
+  splitName,
   toFieldErrors,
   type FieldErrors,
 } from "@/lib/registration/schema";
@@ -20,12 +26,15 @@ import DelegateFields, {
   delegateErrorKeys,
   emptyDelegate,
   isBlank,
+  loadPronouns,
   shiftDelegateErrors,
+  toDelegateDraft,
   type DelegateDraft,
 } from "./DelegateFields";
 import DelegateTable from "./DelegateTable";
 import {
   Panel,
+  SelectInput,
   headingClass,
   inputClass,
   labelClass,
@@ -37,10 +46,16 @@ import {
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 interface Draft {
-  advisorName: string;
+  advisorFirstName: string;
+  advisorLastName: string;
+  advisorPronouns: string;
+  advisorPronounsOther: string;
   advisorPhone: string;
   school: string;
-  schoolLocation: string;
+  schoolStreet: string;
+  schoolCity: string;
+  schoolState: string;
+  schoolZip: string;
   seats: string;
   delegates: DelegateDraft[];
 }
@@ -53,18 +68,24 @@ interface Submitted {
 
 const STEPS: { title: string; schema: ZodTypeAny }[] = [
   { title: "Advisor", schema: advisorSchema },
-  { title: "School", schema: schoolStepSchema },
-  { title: "Delegates", schema: delegatesSchema },
+  { title: "School", schema: schoolSchema },
+  { title: "Delegates", schema: delegatesStepSchema },
   { title: "Review", schema: registrationSchema },
 ];
 const LAST_STEP = STEPS.length - 1;
+const reviewListClass = "grid grid-cols-[5rem,minmax(0,1fr)] gap-x-3 gap-y-2 text-sm";
 
 const fieldId = (key: string) => key.replace(/\./g, "-");
 
 function stepOf(key: string) {
   if (key.startsWith("advisor")) return 0;
-  if (key.startsWith("school") || key === "seats") return 1;
+  if (key.startsWith("school")) return 1;
   return 2;
+}
+
+function seatCount(value: string) {
+  const count = /^\d+$/.test(value.trim()) ? Number(value.trim()) : 0;
+  return count >= 1 && count <= REGISTRATION.maxDelegates ? count : null;
 }
 
 function resizeDelegates(draft: Draft): Draft | string {
@@ -73,7 +94,7 @@ function resizeDelegates(draft: Draft): Draft | string {
   let keep = rows.length;
   while (keep > target && isBlank(rows[keep - 1])) keep -= 1;
   if (keep > target) {
-    return `Delegate ${keep} already has details. Enter ${keep} or more, then use Remove on the next step.`;
+    return `Delegate ${keep} already has details. Use Remove below to go lower than ${keep}.`;
   }
   if (target === rows.length) return draft;
   return {
@@ -86,27 +107,40 @@ function resizeDelegates(draft: Draft): Draft | string {
   };
 }
 
+function advisorDisplayName(draft: Draft) {
+  const name = `${draft.advisorFirstName.trim()} ${draft.advisorLastName.trim()}`.trim();
+  return draft.advisorPronouns
+    ? `${name} (${pronounsLabel(draft.advisorPronouns, draft.advisorPronounsOther)})`
+    : name;
+}
+
 function loadDraft(storageKey: string, fallback: Draft): Draft {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
     if (!saved || typeof saved !== "object") return fallback;
     const text = (value: unknown, otherwise = "") => (typeof value === "string" ? value : otherwise);
-    const delegates: DelegateDraft[] = Array.isArray(saved.delegates)
-      ? saved.delegates.slice(0, REGISTRATION.maxDelegates).map((delegate: Record<string, unknown> | null) => ({
-          name: text(delegate?.name),
-          grade: text(delegate?.grade),
-          pref1: text(delegate?.pref1),
-          pref2: text(delegate?.pref2),
-          dietary: text(delegate?.dietary, "None"),
-          dietaryNotes: text(delegate?.dietaryNotes),
-        }))
+    const savedDelegates: DelegateDraft[] = Array.isArray(saved.delegates)
+      ? saved.delegates.slice(0, REGISTRATION.maxDelegates).map(toDelegateDraft)
       : [];
+    const delegates = savedDelegates.length
+      ? savedDelegates
+      : Array.from({ length: seatCount(text(saved.seats)) ?? 0 }, emptyDelegate);
+    const legacyName = typeof saved.advisorName === "string" ? splitName(saved.advisorName) : null;
+    const [legacyCity, legacyState] =
+      typeof saved.schoolCity === "string" ? [] : text(saved.schoolLocation).split(",");
+    const advisorPronouns = loadPronouns(saved.advisorPronouns, saved.advisorPronounsOther);
     return {
-      advisorName: text(saved.advisorName, fallback.advisorName),
+      advisorFirstName: text(saved.advisorFirstName, legacyName?.first ?? fallback.advisorFirstName),
+      advisorLastName: text(saved.advisorLastName, legacyName?.last ?? fallback.advisorLastName),
+      advisorPronouns: advisorPronouns.pronouns,
+      advisorPronounsOther: advisorPronouns.pronounsOther,
       advisorPhone: text(saved.advisorPhone),
       school: text(saved.school),
-      schoolLocation: text(saved.schoolLocation),
-      seats: text(saved.seats, delegates.length ? String(delegates.length) : ""),
+      schoolStreet: text(saved.schoolStreet),
+      schoolCity: text(saved.schoolCity, legacyCity?.trim()),
+      schoolState: text(saved.schoolState, legacyState?.trim()),
+      schoolZip: text(saved.schoolZip),
+      seats: delegates.length ? String(delegates.length) : text(saved.seats),
       delegates,
     };
   } catch {
@@ -124,10 +158,16 @@ export default function RegistrationForm({
   const router = useRouter();
   const storageKey = `ngmun-registration:${email}`;
   const [draft, setDraft] = useState<Draft>(() => ({
-    advisorName: defaultName,
+    advisorFirstName: splitName(defaultName).first,
+    advisorLastName: splitName(defaultName).last,
+    advisorPronouns: "",
+    advisorPronounsOther: "",
     advisorPhone: "",
     school: "",
-    schoolLocation: "",
+    schoolStreet: "",
+    schoolCity: "",
+    schoolState: "",
+    schoolZip: "",
     seats: "",
     delegates: [],
   }));
@@ -201,7 +241,7 @@ export default function RegistrationForm({
 
   const addDelegate = () => {
     if (atMax) return;
-    pendingFocus.current = { id: fieldId(`delegates.${delegates.length}.name`) };
+    pendingFocus.current = { id: fieldId(`delegates.${delegates.length}.firstName`) };
     setDraft((current) => ({
       ...current,
       seats: String(current.delegates.length + 1),
@@ -211,13 +251,27 @@ export default function RegistrationForm({
   };
 
   const removeDelegate = (index: number) => {
-    pendingFocus.current = { id: "add-delegate" };
+    pendingFocus.current = { id: fieldId(`delegates.${Math.min(index, delegates.length - 2)}`) };
     setDraft((current) => ({
       ...current,
       seats: String(current.delegates.length - 1),
       delegates: current.delegates.filter((_, i) => i !== index),
     }));
     setErrors((current) => shiftDelegateErrors(current, index));
+    clearError("seats");
+  };
+
+  const changeSeats = (value: string) => {
+    const next = { ...draft, seats: value };
+    const resized = seatCount(value) ? resizeDelegates(next) : next;
+    setDraft(typeof resized === "string" ? next : resized);
+    clearError("seats", "delegates");
+  };
+
+  const applySeats = () => {
+    if (!seatCount(draft.seats)) return;
+    const resized = resizeDelegates(draft);
+    if (typeof resized === "string") setErrors((current) => ({ ...current, seats: resized }));
   };
 
   const goTo = (next: number) => {
@@ -239,10 +293,12 @@ export default function RegistrationForm({
     for (let index = step; index < target; index++) {
       const result = STEPS[index].schema.safeParse(next);
       if (!result.success) {
-        showErrors(toFieldErrors(result.error.issues));
+        const stepErrors = toFieldErrors(result.error.issues);
+        if (stepErrors.seats) delete stepErrors.delegates;
+        showErrors(stepErrors);
         return;
       }
-      if (index === 1) {
+      if (index === 2) {
         const resized = resizeDelegates(next);
         if (typeof resized === "string") {
           showErrors({ seats: resized });
@@ -318,6 +374,12 @@ export default function RegistrationForm({
     "aria-describedby": fieldDescribedBy(fieldId(key), errors[key], hint),
   });
 
+  const errorMessage = formError && (
+    <p role="alert" className="border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+      {formError}
+    </p>
+  );
+
   if (submitted) {
     return (
       <div ref={topRef} className="scroll-mt-28">
@@ -337,7 +399,10 @@ export default function RegistrationForm({
             <dt className="text-gray-500">Delegates</dt>
             <dd className="text-black">{delegates.length}</dd>
             <dt className="text-gray-500">Fee</dt>
-            <dd className="text-black">{fee}, paid at the conference</dd>
+            <dd className="text-black">
+              {fee}, paid at the conference
+              <span className="block text-gray-500">{feeBreakdown(delegates.length)}</span>
+            </dd>
           </dl>
           <p className="mt-6 text-sm text-black">
             We&apos;ll send out a confirmation email soon. Please email{" "}
@@ -367,14 +432,57 @@ export default function RegistrationForm({
           <div className="mt-8 space-y-6">
             {step === 0 && (
               <>
-                <Field id="advisorName" label="Name" error={errors.advisorName}>
-                  <input
-                    {...control("advisorName")}
-                    className={inputClass}
-                    autoComplete="name"
-                    value={draft.advisorName}
-                    onChange={(event) => setField("advisorName", event.target.value)}
-                  />
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                  <Field id="advisorFirstName" label="First name" error={errors.advisorFirstName}>
+                    <input
+                      {...control("advisorFirstName")}
+                      className={inputClass}
+                      autoComplete="given-name"
+                      placeholder="John"
+                      value={draft.advisorFirstName}
+                      onChange={(event) => setField("advisorFirstName", event.target.value)}
+                    />
+                  </Field>
+                  <Field id="advisorLastName" label="Last name" error={errors.advisorLastName}>
+                    <input
+                      {...control("advisorLastName")}
+                      className={inputClass}
+                      autoComplete="family-name"
+                      placeholder="Smith"
+                      value={draft.advisorLastName}
+                      onChange={(event) => setField("advisorLastName", event.target.value)}
+                    />
+                  </Field>
+                </div>
+                <Field
+                  id="advisorPronouns"
+                  label="Pronouns"
+                  error={errors.advisorPronouns ?? errors.advisorPronounsOther}
+                  className="sm:w-60"
+                >
+                  <SelectInput
+                    {...control("advisorPronouns")}
+                    value={draft.advisorPronouns}
+                    onChange={(event) => setField("advisorPronouns", event.target.value)}
+                  >
+                    <option value="">Select</option>
+                    {PRONOUNS.map((pronoun) => (
+                      <option key={pronoun} value={pronoun}>
+                        {pronoun}
+                      </option>
+                    ))}
+                  </SelectInput>
+                  {draft.advisorPronouns === PRONOUNS_OTHER && (
+                    <input
+                      {...control("advisorPronounsOther")}
+                      aria-label="Your pronouns"
+                      className={inputClass}
+                      maxLength={40}
+                      placeholder="ze/zir"
+                      value={draft.advisorPronounsOther}
+                      onChange={(event) => setField("advisorPronounsOther", event.target.value)}
+                    />
+                  )}
                 </Field>
                 <div className="space-y-1.5">
                   <p className="text-sm font-semibold text-black">Email</p>
@@ -386,6 +494,7 @@ export default function RegistrationForm({
                     type="tel"
                     className={inputClass}
                     autoComplete="tel"
+                    placeholder="(617) 555-0123"
                     value={draft.advisorPhone}
                     onChange={(event) => setField("advisorPhone", event.target.value)}
                     onBlur={(event) => setField("advisorPhone", formatPhone(event.target.value))}
@@ -401,42 +510,98 @@ export default function RegistrationForm({
                     {...control("school")}
                     className={inputClass}
                     autoComplete="organization"
+                    placeholder="Noble and Greenough School"
                     value={draft.school}
                     onChange={(event) => setField("school", event.target.value)}
                   />
                 </Field>
-                <Field
-                  id="schoolLocation"
-                  label="City and state"
-                  hint="For example, Dedham, MA"
-                  error={errors.schoolLocation}
-                >
+                <Field id="schoolStreet" label="Street address" error={errors.schoolStreet}>
                   <input
-                    {...control("schoolLocation", "For example, Dedham, MA")}
+                    {...control("schoolStreet")}
                     className={inputClass}
-                    value={draft.schoolLocation}
-                    onChange={(event) => setField("schoolLocation", event.target.value)}
+                    autoComplete="address-line1"
+                    placeholder="10 Campus Drive"
+                    value={draft.schoolStreet}
+                    onChange={(event) => setField("schoolStreet", event.target.value)}
                   />
                 </Field>
+                <div className="grid grid-cols-2 gap-6 sm:grid-cols-4">
+                  <Field
+                    id="schoolCity"
+                    label="City"
+                    error={errors.schoolCity}
+                    className="col-span-2"
+                  >
+                    <input
+                      {...control("schoolCity")}
+                      className={inputClass}
+                      autoComplete="address-level2"
+                      placeholder="Dedham"
+                      value={draft.schoolCity}
+                      onChange={(event) => setField("schoolCity", event.target.value)}
+                    />
+                  </Field>
+                  <Field id="schoolState" label="State" error={errors.schoolState}>
+                    <input
+                      {...control("schoolState")}
+                      className={inputClass}
+                      autoComplete="address-level1"
+                      placeholder="MA"
+                      value={draft.schoolState}
+                      onChange={(event) => setField("schoolState", event.target.value)}
+                    />
+                  </Field>
+                  <Field id="schoolZip" label="ZIP code" error={errors.schoolZip}>
+                    <input
+                      {...control("schoolZip")}
+                      className={inputClass}
+                      autoComplete="postal-code"
+                      inputMode="numeric"
+                      placeholder="02026"
+                      value={draft.schoolZip}
+                      onChange={(event) => setField("schoolZip", event.target.value)}
+                    />
+                  </Field>
+                </div>
+              </>
+            )}
+
+            {step === 2 && (
+              <>
+                <div className="space-y-3 text-sm text-gray-600">
+                  <p>
+                    You can find every committee on the{" "}
+                    <Link href="/committees" target="_blank" className={textLink}>
+                      Committees page
+                    </Link>
+                    , which has more information on each one.
+                  </p>
+                  <p>
+                    Leave names, grades, experiences blank if you don&apos;t know them yet.
+                    When we assign committees, we will take into consideration preferences
+                    and experience levels to place each delegate.
+                  </p>
+                  <p>
+                    You can return here at any point after submission to update or add new
+                    information. Please email{" "}
+                    <a href={`mailto:${CONFERENCE.email}`} className={textLink}>
+                      {CONFERENCE.email}
+                    </a>{" "}
+                    for any questions or concerns.
+                  </p>
+                </div>
                 <Field id="seats" label="Number of delegates" hint={seatsHint} error={errors.seats}>
                   <input
                     {...control("seats", seatsHint)}
                     className={cn(inputClass, "sm:w-40")}
                     inputMode="numeric"
                     autoComplete="off"
+                    placeholder="10"
                     value={draft.seats}
-                    onChange={(event) => setField("seats", event.target.value)}
+                    onChange={(event) => changeSeats(event.target.value)}
+                    onBlur={applySeats}
                   />
                 </Field>
-              </>
-            )}
-
-            {step === 2 && (
-              <>
-                <p className="text-sm text-gray-600">
-                  Leave names and grades blank if you don&apos;t know them yet. We
-                  assign committees, and your choices help us place each delegate.
-                </p>
                 <DelegateFields
                   delegates={delegates}
                   errors={errors}
@@ -449,30 +614,55 @@ export default function RegistrationForm({
 
             {step === 3 && (
               <>
-                <ReviewSection title="Advisor" onEdit={() => goTo(0)}>
-                  <dl className="grid grid-cols-[9rem,1fr] gap-y-2 text-sm">
-                    <dt className="text-gray-500">Name</dt>
-                    <dd className="text-black">{draft.advisorName.trim()}</dd>
-                    <dt className="text-gray-500">Email</dt>
-                    <dd className="text-black">{email}</dd>
-                    <dt className="text-gray-500">Phone</dt>
-                    <dd className="text-black">{formatPhone(draft.advisorPhone)}</dd>
-                  </dl>
-                </ReviewSection>
-                <ReviewSection title="School" onEdit={() => goTo(1)}>
-                  <dl className="grid grid-cols-[9rem,1fr] gap-y-2 text-sm">
-                    <dt className="text-gray-500">School</dt>
-                    <dd className="text-black">{draft.school.trim()}</dd>
-                    <dt className="text-gray-500">City and state</dt>
-                    <dd className="text-black">{draft.schoolLocation.trim()}</dd>
-                  </dl>
-                </ReviewSection>
-                <ReviewSection title={`Delegates (${delegates.length})`} onEdit={() => goTo(2)}>
-                  <DelegateTable delegates={delegates} />
-                </ReviewSection>
-                <div className="flex justify-between border-t border-gray-200 pt-6 text-sm">
-                  <span className="font-semibold text-black">Fee</span>
-                  <span className="text-black">{fee}, paid at the conference</span>
+                <p className="text-sm text-gray-600">
+                  Check that everything below is correct, then select Submit registration. Use
+                  Edit to go back and change a section. After you submit, you can still come back
+                  here to update your delegates. Please contact{" "}
+                  <a href={`mailto:${CONFERENCE.email}`} className={textLink}>
+                    {CONFERENCE.email}
+                  </a>{" "}
+                  with any questions.
+                </p>
+                <div data-wide className="grid gap-10 lg:grid-cols-[minmax(0,1fr),18rem] lg:gap-8">
+                  <ReviewSection title={`Delegates (${delegates.length})`} onEdit={() => goTo(2)}>
+                    <DelegateTable delegates={delegates} />
+                  </ReviewSection>
+                  <aside className="space-y-6 border-t border-gray-200 pt-6 lg:sticky lg:top-28 lg:self-start lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+                    <ReviewSection title="Advisor" onEdit={() => goTo(0)}>
+                      <dl className={reviewListClass}>
+                        <dt className="text-gray-500">Name</dt>
+                        <dd className="min-w-0 break-words text-black">{advisorDisplayName(draft)}</dd>
+                        <dt className="text-gray-500">Email</dt>
+                        <dd className="min-w-0 break-words text-black">{email}</dd>
+                        <dt className="text-gray-500">Phone</dt>
+                        <dd className="min-w-0 text-black">{formatPhone(draft.advisorPhone)}</dd>
+                      </dl>
+                    </ReviewSection>
+                    <ReviewSection title="School" onEdit={() => goTo(1)}>
+                      <dl className={reviewListClass}>
+                        <dt className="text-gray-500">School</dt>
+                        <dd className="min-w-0 break-words text-black">{draft.school.trim()}</dd>
+                        <dt className="text-gray-500">Address</dt>
+                        <dd className="min-w-0 break-words text-black">{formatAddress(draft)}</dd>
+                      </dl>
+                    </ReviewSection>
+                    <div className="flex justify-between gap-4 border-t border-gray-200 pt-6 text-sm">
+                      <span className="font-semibold text-black">Fee</span>
+                      <span className="text-right text-black">
+                        {fee}, paid at the conference
+                        <span className="block text-gray-500">{feeBreakdown(delegates.length)}</span>
+                      </span>
+                    </div>
+                    {errorMessage}
+                    <div className="flex flex-col gap-3">
+                      <button type="submit" disabled={submitting} className={primaryButton}>
+                        {submitting ? "Submitting..." : "Submit registration"}
+                      </button>
+                      <button type="button" onClick={() => goTo(step - 1)} className={secondaryButton}>
+                        Back
+                      </button>
+                    </div>
+                  </aside>
                 </div>
               </>
             )}
@@ -491,24 +681,23 @@ export default function RegistrationForm({
             />
           </div>
 
-          {formError && (
-            <p role="alert" className="mt-8 border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-              {formError}
-            </p>
+          {step < LAST_STEP && (
+            <>
+              {errorMessage && <div className="mt-8">{errorMessage}</div>}
+              <div className="mt-10 flex flex-col-reverse gap-3 border-t border-gray-200 pt-6 sm:flex-row sm:items-center sm:justify-between">
+                {step > 0 ? (
+                  <button type="button" onClick={() => goTo(step - 1)} className={secondaryButton}>
+                    Back
+                  </button>
+                ) : (
+                  <span />
+                )}
+                <button type="submit" disabled={submitting} className={primaryButton}>
+                  Next
+                </button>
+              </div>
+            </>
           )}
-
-          <div className="mt-10 flex flex-col-reverse gap-3 border-t border-gray-200 pt-6 sm:flex-row sm:items-center sm:justify-between">
-            {step > 0 ? (
-              <button type="button" onClick={() => goTo(step - 1)} className={secondaryButton}>
-                Back
-              </button>
-            ) : (
-              <span />
-            )}
-            <button type="submit" disabled={submitting} className={primaryButton}>
-              {step < LAST_STEP ? "Next" : submitting ? "Submitting..." : "Submit registration"}
-            </button>
-          </div>
         </Panel>
       </form>
     </div>

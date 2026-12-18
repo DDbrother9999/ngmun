@@ -57,3 +57,7 @@ export function changesOpen(now = new Date()) {
 export function estimatedFee(seats: number) {
   return `$${(seats * REGISTRATION.feePerDelegate).toLocaleString("en-US")}`;
 }
+
+export function feeBreakdown(seats: number) {
+  return `(${estimatedFee(1)} x ${seats} ${seats === 1 ? "delegate" : "delegates"})`;
+}

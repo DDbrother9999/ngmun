@@ -10,8 +10,13 @@ const CONFIG = {
       'Registration ID',
       'Created At',
       'School',
-      'City and State',
-      'Advisor Name',
+      'Street Address',
+      'City',
+      'State',
+      'ZIP Code',
+      'Advisor First Name',
+      'Advisor Last Name',
+      'Advisor Pronouns',
       'Advisor Email',
       'Advisor Phone',
       'Delegates',
@@ -25,10 +30,13 @@ const CONFIG = {
       'Delegate ID',
       'Registration ID',
       'School',
-      'Name',
+      'First Name',
+      'Last Name',
+      'Pronouns',
       'Grade',
       '1st Choice',
       '2nd Choice',
+      'Experience',
       'Dietary',
       'Dietary Notes',
       'Committee',
@@ -43,10 +51,13 @@ const CONFIG = {
       'Delegate ID',
       'Registration ID',
       'School',
-      'Name',
+      'First Name',
+      'Last Name',
+      'Pronouns',
       'Grade',
       '1st Choice',
       '2nd Choice',
+      'Experience',
       'Dietary',
       'Dietary Notes',
       'Committee',
@@ -61,10 +72,13 @@ const CONFIG = {
 };
 
 const DELEGATE_FIELDS = [
-  ['name', 'Name'],
+  ['firstName', 'First Name'],
+  ['lastName', 'Last Name'],
+  ['pronouns', 'Pronouns'],
   ['grade', 'Grade'],
   ['pref1', '1st Choice'],
   ['pref2', '2nd Choice'],
+  ['experience', 'Experience'],
   ['dietary', 'Dietary'],
   ['dietaryNotes', 'Dietary Notes'],
 ];
@@ -130,24 +144,39 @@ function withLock(fn) {
   }
 }
 
+const cache = { book: null, sheets: null, headers: {}, ready: {} };
+
+function spreadsheet() {
+  if (!cache.book) cache.book = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
+  return cache.book;
+}
+
 function findSheet(spec) {
-  const target = spec.name.toLowerCase();
-  return (
-    SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID)
+  if (!cache.sheets) {
+    cache.sheets = {};
+    spreadsheet()
       .getSheets()
-      .find(function (sheet) {
-        return sheet.getName().toLowerCase() === target;
-      }) || null
-  );
+      .forEach(function (sheet) {
+        cache.sheets[sheet.getName().toLowerCase()] = sheet;
+      });
+  }
+  return cache.sheets[spec.name.toLowerCase()] || null;
 }
 
 function getSheet(spec) {
-  const sheet =
-    findSheet(spec) || SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).insertSheet(spec.name);
+  const key = spec.name.toLowerCase();
+  let sheet = findSheet(spec);
+  if (cache.ready[key]) return sheet;
+  if (!sheet) {
+    sheet = spreadsheet().insertSheet(spec.name);
+    cache.sheets[key] = sheet;
+  }
+  cache.ready[key] = true;
 
   if (sheet.getLastRow() === 0) {
     sheet.appendRow(spec.headers);
     sheet.setFrozenRows(1);
+    cache.headers[key] = spec.headers.slice();
     return sheet;
   }
 
@@ -157,24 +186,32 @@ function getSheet(spec) {
   });
   if (missing.length) {
     sheet.getRange(1, existing.length + 1, 1, missing.length).setValues([missing]);
+    cache.headers[key] = existing.concat(missing);
   }
   return sheet;
 }
 
 function readHeaders(sheet) {
-  return sheet
-    .getRange(1, 1, 1, sheet.getLastColumn())
-    .getValues()[0]
-    .map(function (header) {
-      return String(header).trim();
-    });
+  const key = sheet.getName().toLowerCase();
+  if (!cache.headers[key]) {
+    cache.headers[key] = sheet
+      .getRange(1, 1, 1, sheet.getLastColumn())
+      .getValues()[0]
+      .map(function (header) {
+        return String(header).trim();
+      });
+  }
+  return cache.headers[key];
 }
 
 function readRecords(sheet) {
-  if (!sheet || sheet.getLastRow() < 2) {
+  if (!sheet) {
     return [];
   }
   const values = sheet.getDataRange().getValues();
+  if (values.length < 2) {
+    return [];
+  }
   const headers = values[0].map(function (header) {
     return String(header).trim();
   });
@@ -195,7 +232,7 @@ function appendRecord(sheet, record) {
   );
 }
 
-function appendRecords(sheet, records) {
+function appendRecords(sheet, records, lastRow) {
   if (!records.length) return;
   const headers = readHeaders(sheet);
   const rows = records.map(function (record) {
@@ -203,7 +240,71 @@ function appendRecords(sheet, records) {
       return Object.prototype.hasOwnProperty.call(record, header) ? record[header] : '';
     });
   });
-  sheet.getRange(sheet.getLastRow() + 1, 1, rows.length, headers.length).setValues(rows);
+  const after = lastRow === undefined ? sheet.getLastRow() : lastRow;
+  sheet.getRange(after + 1, 1, rows.length, headers.length).setValues(rows);
+}
+
+function loggedNumbers(logSheet, regId) {
+  const lastRow = logSheet.getLastRow();
+  if (lastRow < 2) return [];
+  const headers = readHeaders(logSheet);
+  const idColumn = headers.indexOf('Delegate ID');
+  const regColumn = headers.indexOf('Registration ID');
+  const first = Math.min(idColumn, regColumn);
+  return logSheet
+    .getRange(2, first + 1, lastRow - 1, Math.abs(idColumn - regColumn) + 1)
+    .getValues()
+    .filter(function (row) {
+      return cellText(row[regColumn - first]) === regId;
+    })
+    .map(function (row) {
+      return delegateNumber(row[idColumn - first]);
+    });
+}
+
+function writeDelegateFields(sheet, changes) {
+  const headers = readHeaders(sheet);
+  const columns = DELEGATE_FIELDS.map(function (field) {
+    return { key: field[0], column: headers.indexOf(field[1]) + 1 };
+  })
+    .filter(function (entry) {
+      return entry.column > 0;
+    })
+    .sort(function (a, b) {
+      return a.column - b.column;
+    });
+  const columnRuns = runs(columns, function (entry) {
+    return entry.column;
+  });
+  const rowRuns = runs(
+    changes.slice().sort(function (a, b) {
+      return a.row - b.row;
+    }),
+    function (change) {
+      return change.row;
+    }
+  );
+  rowRuns.forEach(function (rows) {
+    columnRuns.forEach(function (cols) {
+      sheet.getRange(rows[0].row, cols[0].column, rows.length, cols.length).setValues(
+        rows.map(function (change) {
+          return cols.map(function (entry) {
+            return asText(change.delegate[entry.key]);
+          });
+        })
+      );
+    });
+  });
+}
+
+function runs(items, position) {
+  const result = [];
+  items.forEach(function (item) {
+    const last = result[result.length - 1];
+    if (last && position(last[last.length - 1]) === position(item) - 1) last.push(item);
+    else result.push([item]);
+  });
+  return result;
 }
 
 function asText(value) {
@@ -241,6 +342,30 @@ function uniqueCode(taken) {
   throw new Error('Could not generate a unique ID');
 }
 
+const DELEGATE_NUMBERS = Array.from({ length: 100 }, function (_, n) {
+  return (n < 10 ? '0' : '') + n;
+});
+
+function delegateNumber(id) {
+  return cellText(id).split('-').pop();
+}
+
+function nextDelegateNumber(used, inUse) {
+  const number =
+    DELEGATE_NUMBERS.find(function (n) {
+      return !used.has(n);
+    }) ||
+    DELEGATE_NUMBERS.find(function (n) {
+      return !inUse.has(n);
+    });
+  if (!number) {
+    throw new Error('No delegate numbers left');
+  }
+  used.add(number);
+  inUse.add(number);
+  return number;
+}
+
 function toIso(value) {
   return value instanceof Date ? value.toISOString() : String(value || '');
 }
@@ -249,11 +374,37 @@ function cellText(value) {
   return String(value == null ? '' : value).trim();
 }
 
+function pronounsText(choice, other) {
+  const pronouns = cellText(choice);
+  const typed = cellText(other);
+  return pronouns === 'Other' && typed ? typed : pronouns;
+}
+
+function splitName(name) {
+  const parts = cellText(name).split(/\s+/).filter(Boolean);
+  const last = parts.length > 1 ? parts.pop() : '';
+  return { first: parts.join(' '), last: last };
+}
+
+function fullName(delegate) {
+  return [delegate.firstName, delegate.lastName].filter(Boolean).join(' ');
+}
+
+function usesOldName(record) {
+  return !cellText(record['First Name']) && !cellText(record['Last Name']) && !!cellText(record['Name']);
+}
+
 function cleanDelegate(delegate) {
   const clean = {};
   DELEGATE_FIELDS.forEach(function (field) {
     clean[field[0]] = cellText(delegate && delegate[field[0]]);
   });
+  if (delegate && delegate.firstName === undefined && delegate.lastName === undefined) {
+    const name = splitName(delegate.name);
+    clean.firstName = name.first;
+    clean.lastName = name.last;
+  }
+  clean.pronouns = pronounsText(clean.pronouns, delegate && delegate.pronounsOther);
   return clean;
 }
 
@@ -262,6 +413,11 @@ function delegateFromRecord(record) {
   DELEGATE_FIELDS.forEach(function (field) {
     delegate[field[0]] = cellText(record[field[1]]);
   });
+  if (usesOldName(record)) {
+    const name = splitName(record['Name']);
+    delegate.firstName = name.first;
+    delegate.lastName = name.last;
+  }
   return delegate;
 }
 
@@ -269,6 +425,24 @@ function delegateWithId(record) {
   const delegate = delegateFromRecord(record);
   delegate.id = cellText(record['Delegate ID']);
   return delegate;
+}
+
+function listedDelegate(record) {
+  const delegate = delegateWithId(record);
+  delegate.name = fullName(delegate);
+  delegate.committee = cellText(record['Committee']);
+  delegate.position = cellText(record['Position']);
+  return delegate;
+}
+
+function savedRecord(base, id, delegate) {
+  const record = Object.assign({}, base);
+  record['Delegate ID'] = id;
+  DELEGATE_FIELDS.forEach(function (field) {
+    record[field[1]] = delegate[field[0]];
+  });
+  if (usesOldName(base)) record['Name'] = '';
+  return record;
 }
 
 function fingerprint(delegates) {
@@ -342,10 +516,16 @@ function handleEmailSignup(data) {
 function reserve(data) {
   const input = data.reservation || {};
   const delegates = (Array.isArray(input.delegates) ? input.delegates : []).map(cleanDelegate);
+  const oldAdvisorName = splitName(input.advisorName);
   const reservation = {
     school: String(input.school || '').trim(),
-    schoolLocation: String(input.schoolLocation || '').trim(),
-    advisorName: String(input.advisorName || '').trim(),
+    schoolStreet: String(input.schoolStreet || '').trim(),
+    schoolCity: String(input.schoolCity || '').trim(),
+    schoolState: String(input.schoolState || '').trim(),
+    schoolZip: String(input.schoolZip || '').trim(),
+    advisorFirstName: String(input.advisorFirstName || oldAdvisorName.first).trim(),
+    advisorLastName: String(input.advisorLastName || oldAdvisorName.last).trim(),
+    advisorPronouns: pronounsText(input.advisorPronouns, input.advisorPronounsOther),
     advisorEmail: normalizeEmail(input.advisorEmail),
     advisorPhone: String(input.advisorPhone || '').trim(),
     seats: delegates.length,
@@ -353,7 +533,7 @@ function reserve(data) {
 
   if (
     !reservation.school ||
-    !reservation.advisorName ||
+    !reservation.advisorFirstName ||
     !isValidEmail(reservation.advisorEmail) ||
     !reservation.advisorPhone ||
     reservation.seats < 1 ||
@@ -382,20 +562,29 @@ function reserve(data) {
     );
     const schoolCode = uniqueCode(takenSchoolCodes);
     const id = String(data.idPrefix || 'NGMUN') + '-' + schoolCode;
-    const takenDelegateCodes = new Set();
+    const takenNumbers = new Set();
     const now = new Date();
-    appendRecord(sheet, {
+    const row = {
       'Registration ID': asText(id),
       'Created At': now,
       School: asText(reservation.school),
-      'City and State': asText(reservation.schoolLocation),
-      'Advisor Name': asText(reservation.advisorName),
+      'Street Address': asText(reservation.schoolStreet),
+      City: asText(reservation.schoolCity),
+      State: asText(reservation.schoolState),
+      'ZIP Code': asText(reservation.schoolZip),
+      'Advisor First Name': asText(reservation.advisorFirstName),
+      'Advisor Last Name': asText(reservation.advisorLastName),
+      'Advisor Pronouns': asText(reservation.advisorPronouns),
       'Advisor Email': asText(reservation.advisorEmail),
       'Advisor Phone': asText(reservation.advisorPhone),
       Delegates: reservation.seats,
-    });
+    };
+    if (!reservation.schoolCity && input.schoolLocation) {
+      row['City and State'] = asText(cellText(input.schoolLocation));
+    }
+    appendRecord(sheet, row);
     const delegateIds = delegates.map(function () {
-      return schoolCode + '-' + uniqueCode(takenDelegateCodes);
+      return schoolCode + '-' + nextDelegateNumber(takenNumbers, takenNumbers);
     });
     appendRecords(
       getSheet(CONFIG.DELEGATE_LOG),
@@ -417,6 +606,14 @@ function reserve(data) {
   }
 
   return { success: true, status: 'created', regId: regId };
+}
+
+function schoolAddress(record) {
+  const region = [cellText(record['State']), cellText(record['ZIP Code'])].filter(Boolean).join(' ');
+  const address = [cellText(record['Street Address']), cellText(record['City']), region]
+    .filter(Boolean)
+    .join(', ');
+  return address || cellText(record['City and State']);
 }
 
 function listReservations(data) {
@@ -443,10 +640,7 @@ function listReservations(data) {
   const delegatesById = {};
   delegateRecords.forEach(function (record) {
     const regId = cellText(record['Registration ID']);
-    const delegate = delegateWithId(record);
-    delegate.committee = cellText(record['Committee']);
-    delegate.position = cellText(record['Position']);
-    (delegatesById[regId] = delegatesById[regId] || []).push(delegate);
+    (delegatesById[regId] = delegatesById[regId] || []).push(listedDelegate(record));
   });
 
   const reservations = records.map(function (record) {
@@ -456,8 +650,12 @@ function listReservations(data) {
       regId: regId,
       createdAt: toIso(record['Created At']),
       school: String(record['School']),
-      schoolLocation: String(record['City and State'] || ''),
-      advisorName: String(record['Advisor Name']),
+      schoolAddress: schoolAddress(record),
+      advisorName:
+        [cellText(record['Advisor First Name']), cellText(record['Advisor Last Name'])]
+          .filter(Boolean)
+          .join(' ') || cellText(record['Advisor Name']),
+      advisorPronouns: cellText(record['Advisor Pronouns']),
       advisorEmail: email,
       advisorPhone: String(record['Advisor Phone']),
       seats: Number(record['Delegates']) || 0,
@@ -493,21 +691,35 @@ function repairDelegateIds(registrations) {
     if (!broken.length) return records;
 
     const logSheet = getSheet(CONFIG.DELEGATE_LOG);
-    const known = records.concat(readRecords(logSheet));
     const column = readHeaders(sheet).indexOf('Delegate ID') + 1;
-    const taken = {};
+    const numbers = {};
     const now = new Date();
     const log = broken.map(function (record) {
       const regId = cellText(record['Registration ID']);
-      if (!taken[regId]) {
-        taken[regId] = new Set();
-        known.forEach(function (other) {
-          if (cellText(other['Registration ID']) === regId) {
-            taken[regId].add(cellText(other['Delegate ID']).split('-').pop());
-          }
+      if (!numbers[regId]) {
+        const sameRegistration = function (other) {
+          return cellText(other['Registration ID']) === regId;
+        };
+        const inUse = new Set(
+          records
+            .filter(function (other) {
+              return sameRegistration(other) && broken.indexOf(other) === -1;
+            })
+            .map(function (other) {
+              return delegateNumber(other['Delegate ID']);
+            })
+        );
+        const used = new Set(inUse);
+        records.filter(sameRegistration).forEach(function (other) {
+          used.add(delegateNumber(other['Delegate ID']));
         });
+        loggedNumbers(logSheet, regId).forEach(function (number) {
+          used.add(number);
+        });
+        numbers[regId] = { used: used, inUse: inUse };
       }
-      const id = regId.split('-').pop() + '-' + uniqueCode(taken[regId]);
+      const id =
+        regId.split('-').pop() + '-' + nextDelegateNumber(numbers[regId].used, numbers[regId].inUse);
       sheet.getRange(record._row, column).setValue(asText(id));
       record['Delegate ID'] = id;
       return logRecord(now, 'ADD', id, regId, schools[regId], delegateFromRecord(record), [], 'sheet edit', record);
@@ -552,7 +764,8 @@ function updateDelegates(data) {
       return cellText(record['Registration ID']) === regId;
     };
     const delegateSheet = getSheet(CONFIG.DELEGATES);
-    const current = readRecords(delegateSheet).filter(sameRegistration);
+    const delegateRecords = readRecords(delegateSheet);
+    const current = delegateRecords.filter(sameRegistration);
     if (fingerprint(current.map(delegateWithId)) !== version) {
       return { success: true, status: 'stale' };
     }
@@ -574,21 +787,37 @@ function updateDelegates(data) {
 
     const logSheet = getSheet(CONFIG.DELEGATE_LOG);
     const schoolCode = regId.split('-').pop();
-    const taken = new Set();
-    current.concat(readRecords(logSheet).filter(sameRegistration)).forEach(function (record) {
-      taken.add(cellText(record['Delegate ID']).split('-').pop());
-    });
+    const used = new Set();
+    const inUse = new Set();
+    if (
+      submitted.some(function (delegate) {
+        return !delegate.id;
+      })
+    ) {
+      current.forEach(function (record) {
+        used.add(delegateNumber(record['Delegate ID']));
+      });
+      loggedNumbers(logSheet, regId).forEach(function (number) {
+        used.add(number);
+      });
+      Object.keys(kept).forEach(function (id) {
+        inUse.add(delegateNumber(id));
+      });
+    }
 
     const now = new Date();
     const school = cellText(registration['School']);
     const log = [];
     const added = [];
+    const addedRecords = [];
     const modified = [];
+    const updates = {};
 
     submitted.forEach(function (delegate) {
       if (!delegate.id) {
-        const id = schoolCode + '-' + uniqueCode(taken);
+        const id = schoolCode + '-' + nextDelegateNumber(used, inUse);
         added.push(delegateRecord(id, regId, school, delegate));
+        addedRecords.push(savedRecord({}, id, delegate));
         log.push(logRecord(now, 'ADD', id, regId, school, delegate, [], email, null));
         return;
       }
@@ -598,7 +827,8 @@ function updateDelegates(data) {
         return before[field[0]] !== delegate[field[0]];
       });
       if (!changed.length) return;
-      modified.push({ row: record._row, delegate: delegate, changed: changed });
+      modified.push({ row: record._row, delegate: delegate, clearOldName: usesOldName(record) });
+      updates[delegate.id] = delegate;
       log.push(
         logRecord(now, 'MODIFY', delegate.id, regId, school, delegate, changed.map(function (field) {
           return field[1];
@@ -615,20 +845,37 @@ function updateDelegates(data) {
       );
     });
 
+    const roster = current
+      .filter(function (record) {
+        return kept[cellText(record['Delegate ID'])];
+      })
+      .map(function (record) {
+        const id = cellText(record['Delegate ID']);
+        return updates[id] ? savedRecord(record, id, updates[id]) : record;
+      })
+      .concat(addedRecords);
+    const result = {
+      success: true,
+      status: 'updated',
+      added: added.length,
+      modified: modified.length,
+      removed: removed.length,
+      delegates: roster.map(listedDelegate),
+      version: fingerprint(roster.map(delegateWithId)),
+    };
     if (!log.length) {
-      return { success: true, status: 'updated', added: 0, modified: 0, removed: 0 };
+      return result;
     }
-    appendRecords(logSheet, log);
 
-    const headers = readHeaders(delegateSheet);
+    appendRecords(logSheet, log);
+    writeDelegateFields(delegateSheet, modified);
+    const nameColumn = readHeaders(delegateSheet).indexOf('Name') + 1;
     modified.forEach(function (change) {
-      change.changed.forEach(function (field) {
-        delegateSheet
-          .getRange(change.row, headers.indexOf(field[1]) + 1)
-          .setValue(asText(change.delegate[field[0]]));
-      });
+      if (change.clearOldName && nameColumn) {
+        delegateSheet.getRange(change.row, nameColumn).setValue('');
+      }
     });
-    appendRecords(delegateSheet, added);
+    appendRecords(delegateSheet, added, delegateRecords.length + 1);
     removed
       .map(function (record) {
         return record._row;
@@ -644,12 +891,6 @@ function updateDelegates(data) {
       .getRange(registration._row, readHeaders(regSheet).indexOf('Delegates') + 1)
       .setValue(submitted.length);
 
-    return {
-      success: true,
-      status: 'updated',
-      added: added.length,
-      modified: modified.length,
-      removed: removed.length,
-    };
+    return result;
   });
 }

@@ -44,7 +44,7 @@ export async function POST(request: Request) {
         { status: 409 }
       );
     }
-    return NextResponse.json({ status: "updated" });
+    return NextResponse.json(result);
   } catch (error) {
     console.error("Delegate update failed", error);
     return NextResponse.json(

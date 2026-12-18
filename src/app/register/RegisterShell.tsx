@@ -40,14 +40,14 @@ export default function RegisterShell({
         </div>
       </div>
 
-      <div className="mx-auto w-full max-w-3xl px-6 py-16">
+      <div className="mx-auto w-full max-w-3xl px-6 py-16 lg:has-[[data-wide]]:max-w-7xl">
         {children}
         <p className="mt-10 text-sm text-gray-600">
-          Questions? Email{" "}
+          Please contact{" "}
           <a href={`mailto:${CONFERENCE.email}`} className={textLink}>
             {CONFERENCE.email}
-          </a>
-          .
+          </a>{" "}
+          with any questions.
         </p>
       </div>
     </main>

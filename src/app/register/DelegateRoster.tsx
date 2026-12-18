@@ -4,20 +4,13 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CONFERENCE } from "@/config/features";
 import { REGISTRATION } from "@/config/registration";
-import {
-  COMMITTEE_CHOICES,
-  DIETARY_NEEDS_NOTES,
-  DIETARY_OPTIONS,
-  GRADES,
-  rosterSchema,
-  toFieldErrors,
-  type FieldErrors,
-} from "@/lib/registration/schema";
+import { rosterSchema, toFieldErrors, type FieldErrors } from "@/lib/registration/schema";
 import type { Delegate } from "@/lib/registration/store";
 import DelegateFields, {
   delegateErrorKeys,
   emptyDelegate,
   shiftDelegateErrors,
+  toDelegateDraft,
   type DelegateDraft,
 } from "./DelegateFields";
 import DelegateTable from "./DelegateTable";
@@ -27,25 +20,10 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 type RosterDraft = DelegateDraft & { id: string };
 
-const SHOWN_ERROR = /^delegates(\.\d+\.(name|grade|pref1|pref2|dietary|dietaryNotes))?$/;
-
-function pick(value: string | undefined, options: readonly string[]) {
-  const wanted = (value ?? "").trim().toLowerCase();
-  return options.find((option) => option.toLowerCase() === wanted);
-}
+const SHOWN_ERROR = /^delegates(\.\d+\.(firstName|lastName|pronouns|pronounsOther|grade|pref1|pref2|experience|dietary|dietaryNotes))?$/;
 
 function toDraft(delegate: Delegate): RosterDraft {
-  const dietary = pick(delegate.dietary, DIETARY_OPTIONS);
-  const otherDietary = dietary ? "" : (delegate.dietary ?? "").trim();
-  return {
-    id: delegate.id ?? "",
-    name: delegate.name ?? "",
-    grade: pick((delegate.grade ?? "").replace(/\D/g, ""), GRADES) ?? "",
-    pref1: pick(delegate.pref1, COMMITTEE_CHOICES) ?? "",
-    pref2: pick(delegate.pref2, COMMITTEE_CHOICES) ?? "",
-    dietary: dietary ?? (otherDietary ? DIETARY_NEEDS_NOTES : "None"),
-    dietaryNotes: delegate.dietaryNotes || otherDietary,
-  };
+  return { id: delegate.id ?? "", ...toDelegateDraft(delegate) };
 }
 
 export default function DelegateRoster({
@@ -53,11 +31,13 @@ export default function DelegateRoster({
   version,
   delegates,
   canEdit,
+  onSaved,
 }: {
   regId: string;
   version: string;
   delegates: Delegate[];
   canEdit: boolean;
+  onSaved: (roster: { delegates: Delegate[]; version: string; seats: number }) => void;
 }) {
   const router = useRouter();
   const [draft, setDraft] = useState<RosterDraft[] | null>(null);
@@ -120,13 +100,14 @@ export default function DelegateRoster({
 
   const addDelegate = () => {
     if (!draft || draft.length >= REGISTRATION.maxDelegates) return;
-    focusTarget.current = `${idPrefix}delegates-${draft.length}-name`;
+    focusTarget.current = `${idPrefix}delegates-${draft.length}-firstName`;
     setDraft([...draft, { ...emptyDelegate(), id: "" }]);
     clearErrors(["delegates"]);
   };
 
   const removeDelegate = (index: number) => {
-    focusTarget.current = ids.add;
+    if (!draft) return;
+    focusTarget.current = `${idPrefix}delegates-${Math.min(index, draft.length - 2)}`;
     setDraft((current) => current && current.filter((_, i) => i !== index));
     setErrors((current) => shiftDelegateErrors(current, index));
   };
@@ -158,9 +139,12 @@ export default function DelegateRoster({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(parsed.data),
       });
-      const data: { error?: string; fieldErrors?: FieldErrors } = await response
-        .json()
-        .catch(() => ({}));
+      const data: {
+        error?: string;
+        fieldErrors?: FieldErrors;
+        delegates?: Delegate[];
+        version?: string;
+      } = await response.json().catch(() => ({}));
 
       if (!response.ok) {
         if (data.fieldErrors && Object.keys(data.fieldErrors).length) {
@@ -172,6 +156,14 @@ export default function DelegateRoster({
       }
 
       focusTarget.current = ids.edit;
+      if (data.delegates && data.version) {
+        onSaved({ delegates: data.delegates, version: data.version, seats: data.delegates.length });
+        setDraft(null);
+        setErrors({});
+        setSaved(true);
+        router.refresh();
+        return;
+      }
       startRefresh(() => {
         setDraft(null);
         setErrors({});

@@ -2,7 +2,7 @@ import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const inputClass =
-  "h-11 w-full border border-gray-300 bg-white px-3 text-sm text-black transition-colors focus:border-[#4A90E2] focus:outline-none focus:ring-1 focus:ring-[#4A90E2] aria-[invalid=true]:border-red-600";
+  "h-11 w-full border border-gray-300 bg-white px-3 text-sm text-black transition-colors placeholder:text-gray-400 focus:border-[#4A90E2] focus:outline-none focus:ring-1 focus:ring-[#4A90E2] aria-[invalid=true]:border-red-600";
 
 export const primaryButton =
   "inline-flex items-center justify-center bg-[#4A90E2] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#357ABD] disabled:cursor-not-allowed disabled:opacity-60";
