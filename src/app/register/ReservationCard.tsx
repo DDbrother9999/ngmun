@@ -2,17 +2,12 @@
 
 import { useState } from "react";
 import { CONFERENCE } from "@/config/features";
-import { estimatedFee, feeBreakdown } from "@/config/registration";
-import { formatPhone, pronounsLabel } from "@/lib/registration/schema";
-import type { Delegate, Reservation } from "@/lib/registration/store";
+import { formatPhone, withPronouns } from "@/lib/registration/schema";
+import type { Reservation } from "@/lib/registration/store";
 import DelegateRoster from "./DelegateRoster";
-import { Panel, textLink } from "./ui";
+import { FeeSummary, Panel, textLink } from "./ui";
 
-export interface Roster {
-  delegates: Delegate[];
-  version: string;
-  seats: number;
-}
+type Roster = Pick<Reservation, "delegates" | "version" | "seats">;
 
 const rosterOf = ({ delegates, version, seats }: Reservation): Roster => ({ delegates, version, seats });
 
@@ -31,9 +26,9 @@ export default function ReservationCard({
     setRoster(rosterOf(reservation));
   }
 
-  const onSaved = (next: Roster) => {
-    setKnownVersions((versions) => [...versions, next.version]);
-    setRoster(next);
+  const onSaved = (saved: Pick<Reservation, "delegates" | "version">) => {
+    setKnownVersions((versions) => [...versions, saved.version]);
+    setRoster({ ...saved, seats: saved.delegates.length });
   };
 
   return (
@@ -48,9 +43,7 @@ export default function ReservationCard({
         <dd className="text-black">{reservation.regId}</dd>
         <dt className="text-gray-500">Advisor</dt>
         <dd className="text-black">
-          {reservation.advisorName}
-          {reservation.advisorPronouns &&
-            ` (${pronounsLabel(reservation.advisorPronouns, reservation.advisorPronounsOther)})`}
+          {withPronouns(reservation.advisorName, reservation.advisorPronouns)}
           <br />
           {formatPhone(reservation.advisorPhone)}
         </dd>
@@ -58,8 +51,7 @@ export default function ReservationCard({
         <dd className="text-black">{roster.seats}</dd>
         <dt className="text-gray-500">Fee</dt>
         <dd className="text-black">
-          {estimatedFee(roster.seats)}, paid at the conference
-          <span className="block text-gray-500">{feeBreakdown(roster.seats)}</span>
+          <FeeSummary seats={roster.seats} />
         </dd>
       </dl>
 

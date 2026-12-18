@@ -58,6 +58,10 @@ export function estimatedFee(seats: number) {
   return `$${(seats * REGISTRATION.feePerDelegate).toLocaleString("en-US")}`;
 }
 
+export function delegateCount(count: number) {
+  return `${count} ${count === 1 ? "delegate" : "delegates"}`;
+}
+
 export function feeBreakdown(seats: number) {
-  return `(${estimatedFee(1)} x ${seats} ${seats === 1 ? "delegate" : "delegates"})`;
+  return `(${estimatedFee(1)} x ${delegateCount(seats)})`;
 }

@@ -1,6 +1,8 @@
 import { REGISTRATION } from "@/config/registration";
 import {
   formatAddress,
+  joinName,
+  pronounsLabel,
   splitName,
   type DelegateInput,
   type RegistrationInput,
@@ -20,7 +22,6 @@ export interface Reservation {
   schoolAddress: string;
   advisorName: string;
   advisorPronouns: string;
-  advisorPronounsOther?: string;
   advisorEmail: string;
   advisorPhone: string;
   seats: number;
@@ -88,7 +89,7 @@ type ScriptReservation = Omit<Reservation, "schoolAddress" | "advisorPronouns" |
 
 const withFullName = <T extends DelegateInput>(delegate: T) => ({
   ...delegate,
-  name: [delegate.firstName, delegate.lastName].filter(Boolean).join(" "),
+  name: joinName(delegate.firstName, delegate.lastName),
 });
 
 function fromScriptDelegate({ name, ...delegate }: ScriptDelegate): Delegate {
@@ -113,7 +114,7 @@ const appsScriptStore: RegistrationStore = {
     return callScript<ReserveResult>("reserve", {
       reservation: {
         ...input,
-        advisorName: `${input.advisorFirstName} ${input.advisorLastName}`,
+        advisorName: joinName(input.advisorFirstName, input.advisorLastName),
         schoolLocation: formatAddress(input),
         delegates: input.delegates.map(withFullName),
       },
@@ -173,9 +174,11 @@ const mockStore: RegistrationStore = {
 
     const schoolCode = randomCode();
     const regId = `${REGISTRATION.idPrefix}-${schoolCode}`;
+    const { advisorPronounsOther, ...rest } = input;
     mockRows.push({
-      ...input,
-      advisorName: `${input.advisorFirstName} ${input.advisorLastName}`,
+      ...rest,
+      advisorName: joinName(input.advisorFirstName, input.advisorLastName),
+      advisorPronouns: pronounsLabel(input.advisorPronouns, advisorPronounsOther),
       schoolAddress: formatAddress(input),
       regId,
       createdAt: new Date().toISOString(),

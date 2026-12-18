@@ -1,7 +1,7 @@
 "use client";
 
 import { Field, fieldDescribedBy } from "@/components/ui/field";
-import { REGISTRATION, estimatedFee } from "@/config/registration";
+import { REGISTRATION, delegateCount, estimatedFee } from "@/config/registration";
 import {
   COMMITTEE_CHOICES,
   DIETARY_NEEDS_NOTES,
@@ -10,6 +10,7 @@ import {
   GRADES,
   PRONOUNS,
   PRONOUNS_OTHER,
+  PRONOUNS_OTHER_MAX,
   splitName,
   type FieldErrors,
 } from "@/lib/registration/schema";
@@ -47,7 +48,7 @@ export const emptyDelegate = (): DelegateDraft => ({
 
 type SavedDelegate = Partial<Record<keyof DelegateDraft | "name", unknown>>;
 
-const text = (value: unknown) => (typeof value === "string" ? value : "");
+export const text = (value: unknown, fallback = "") => (typeof value === "string" ? value : fallback);
 
 function pick(value: unknown, options: readonly string[]) {
   const wanted = text(value).trim().toLowerCase();
@@ -118,8 +119,52 @@ export function shiftDelegateErrors(errors: FieldErrors, removed: number): Field
   return next;
 }
 
-export function delegateCount(count: number) {
-  return `${count} ${count === 1 ? "delegate" : "delegates"}`;
+type FieldControl = React.AriaAttributes & { id: string; name: string };
+
+export function PronounsField({
+  control,
+  otherControl,
+  otherLabel,
+  value,
+  other,
+  error,
+  className,
+  onChange,
+  onOtherChange,
+}: {
+  control: FieldControl;
+  otherControl: FieldControl;
+  otherLabel: string;
+  value: string;
+  other: string;
+  error?: string;
+  className?: string;
+  onChange: (value: string) => void;
+  onOtherChange: (value: string) => void;
+}) {
+  return (
+    <Field id={control.id} label="Pronouns" error={error} className={className}>
+      <SelectInput {...control} value={value} onChange={(event) => onChange(event.target.value)}>
+        <option value="">Select</option>
+        {PRONOUNS.map((pronoun) => (
+          <option key={pronoun} value={pronoun}>
+            {pronoun}
+          </option>
+        ))}
+      </SelectInput>
+      {value === PRONOUNS_OTHER && (
+        <input
+          {...otherControl}
+          aria-label={otherLabel}
+          className={inputClass}
+          maxLength={PRONOUNS_OTHER_MAX}
+          placeholder="ze/zir"
+          value={other}
+          onChange={(event) => onOtherChange(event.target.value)}
+        />
+      )}
+    </Field>
+  );
 }
 
 export default function DelegateFields({
@@ -193,36 +238,17 @@ export default function DelegateFields({
                         onChange={(event) => onChange(index, "lastName", event.target.value)}
                       />
                     </Field>
-                    <Field
-                      id={fieldId(key("pronouns"))}
-                      label="Pronouns"
+                    <PronounsField
+                      control={control(key("pronouns"))}
+                      otherControl={control(key("pronounsOther"))}
+                      otherLabel={`Delegate ${index + 1} pronouns`}
+                      value={delegate.pronouns}
+                      other={delegate.pronounsOther}
                       error={errors[key("pronouns")] ?? errors[key("pronounsOther")]}
                       className="md:col-span-2"
-                    >
-                      <SelectInput
-                        {...control(key("pronouns"))}
-                        value={delegate.pronouns}
-                        onChange={(event) => onChange(index, "pronouns", event.target.value)}
-                      >
-                        <option value="">Select</option>
-                        {PRONOUNS.map((pronoun) => (
-                          <option key={pronoun} value={pronoun}>
-                            {pronoun}
-                          </option>
-                        ))}
-                      </SelectInput>
-                      {delegate.pronouns === PRONOUNS_OTHER && (
-                        <input
-                          {...control(key("pronounsOther"))}
-                          aria-label={`Delegate ${index + 1} pronouns`}
-                          className={inputClass}
-                          maxLength={40}
-                          placeholder="ze/zir"
-                          value={delegate.pronounsOther}
-                          onChange={(event) => onChange(index, "pronounsOther", event.target.value)}
-                        />
-                      )}
-                    </Field>
+                      onChange={(value) => onChange(index, "pronouns", value)}
+                      onOtherChange={(value) => onChange(index, "pronounsOther", value)}
+                    />
                     <Field
                       id={fieldId(key("grade"))}
                       label="Grade"

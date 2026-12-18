@@ -1,26 +1,10 @@
-import { pronounsLabel } from "@/lib/registration/schema";
+import { joinName, pronounsLabel } from "@/lib/registration/schema";
+import type { DelegateDraft } from "./DelegateFields";
 
-interface DelegateRow {
-  firstName?: string;
-  lastName?: string;
-  pronouns?: string;
-  pronounsOther?: string;
-  grade: string;
-  pref1: string;
-  pref2: string;
-  experience?: string;
-  dietary: string;
-  dietaryNotes: string;
-  committee?: string;
-  position?: string;
-}
+type DelegateRow = DelegateDraft & { committee?: string; position?: string };
 
 const headClass = "px-3 py-2 text-left text-xs font-semibold uppercase tracking-[0.1em] text-gray-500";
 const cellClass = "px-3 py-2 align-top text-black";
-
-function fullName(delegate: DelegateRow) {
-  return [delegate.firstName, delegate.lastName].map((part) => part?.trim()).filter(Boolean).join(" ");
-}
 
 function dietaryLabel(delegate: DelegateRow) {
   return delegate.dietaryNotes ? `${delegate.dietary}: ${delegate.dietaryNotes}` : delegate.dietary;
@@ -54,7 +38,7 @@ export default function DelegateTable({ delegates }: { delegates: DelegateRow[] 
             <tr key={index}>
               <td className={`${cellClass} text-gray-500`}>{index + 1}</td>
               <td className={cellClass}>
-                {fullName(delegate) || <span className="text-gray-500">Not named yet</span>}
+                {joinName(delegate.firstName, delegate.lastName) || <span className="text-gray-500">Not named yet</span>}
                 {delegate.pronouns && (
                   <span className="block text-gray-500">
                     {pronounsLabel(delegate.pronouns, delegate.pronounsOther)}

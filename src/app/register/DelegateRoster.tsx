@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { CONFERENCE } from "@/config/features";
 import { REGISTRATION } from "@/config/registration";
 import { rosterSchema, toFieldErrors, type FieldErrors } from "@/lib/registration/schema";
-import type { Delegate } from "@/lib/registration/store";
+import type { Delegate, Reservation } from "@/lib/registration/store";
 import DelegateFields, {
   delegateErrorKeys,
   emptyDelegate,
@@ -20,7 +20,7 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 type RosterDraft = DelegateDraft & { id: string };
 
-const SHOWN_ERROR = /^delegates(\.\d+\.(firstName|lastName|pronouns|pronounsOther|grade|pref1|pref2|experience|dietary|dietaryNotes))?$/;
+const SHOWN_ERROR = new RegExp(`^delegates(\\.\\d+\\.(${Object.keys(emptyDelegate()).join("|")}))?$`);
 
 function toDraft(delegate: Delegate): RosterDraft {
   return { id: delegate.id ?? "", ...toDelegateDraft(delegate) };
@@ -37,7 +37,7 @@ export default function DelegateRoster({
   version: string;
   delegates: Delegate[];
   canEdit: boolean;
-  onSaved: (roster: { delegates: Delegate[]; version: string; seats: number }) => void;
+  onSaved: (saved: Pick<Reservation, "delegates" | "version">) => void;
 }) {
   const router = useRouter();
   const [draft, setDraft] = useState<RosterDraft[] | null>(null);
@@ -156,20 +156,18 @@ export default function DelegateRoster({
       }
 
       focusTarget.current = ids.edit;
+      const finish = () => {
+        setDraft(null);
+        setErrors({});
+        setSaved(true);
+        router.refresh();
+      };
       if (data.delegates && data.version) {
-        onSaved({ delegates: data.delegates, version: data.version, seats: data.delegates.length });
-        setDraft(null);
-        setErrors({});
-        setSaved(true);
-        router.refresh();
-        return;
+        onSaved({ delegates: data.delegates, version: data.version });
+        finish();
+      } else {
+        startRefresh(finish);
       }
-      startRefresh(() => {
-        setDraft(null);
-        setErrors({});
-        setSaved(true);
-        router.refresh();
-      });
     } catch {
       setFormError(`Couldn't connect. Try again or email ${CONFERENCE.email}.`);
     } finally {

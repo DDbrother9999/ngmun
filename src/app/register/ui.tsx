@@ -1,4 +1,5 @@
 import { ChevronDown } from "lucide-react";
+import { estimatedFee, feeBreakdown } from "@/config/registration";
 import { cn } from "@/lib/utils";
 
 export const inputClass =
@@ -31,5 +32,14 @@ export function SelectInput({ className, children, ...props }: React.ComponentPr
         className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500"
       />
     </div>
+  );
+}
+
+export function FeeSummary({ seats }: { seats: number }) {
+  return (
+    <>
+      {estimatedFee(seats)}, paid at the conference
+      <span className="block text-gray-500">{feeBreakdown(seats)}</span>
+    </>
   );
 }

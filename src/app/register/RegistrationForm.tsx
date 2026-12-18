@@ -6,19 +6,19 @@ import { useRouter } from "next/navigation";
 import type { ZodTypeAny } from "zod";
 import { Field, fieldDescribedBy } from "@/components/ui/field";
 import { CONFERENCE } from "@/config/features";
-import { REGISTRATION, estimatedFee, feeBreakdown } from "@/config/registration";
+import { REGISTRATION, estimatedFee } from "@/config/registration";
 import {
   advisorSchema,
   delegatesStepSchema,
   formatAddress,
   formatPhone,
-  PRONOUNS,
-  PRONOUNS_OTHER,
-  pronounsLabel,
+  joinName,
   registrationSchema,
   schoolSchema,
+  seatsSchema,
   splitName,
   toFieldErrors,
+  withPronouns,
   type FieldErrors,
 } from "@/lib/registration/schema";
 import { cn } from "@/lib/utils";
@@ -27,14 +27,16 @@ import DelegateFields, {
   emptyDelegate,
   isBlank,
   loadPronouns,
+  PronounsField,
   shiftDelegateErrors,
+  text,
   toDelegateDraft,
   type DelegateDraft,
 } from "./DelegateFields";
 import DelegateTable from "./DelegateTable";
 import {
+  FeeSummary,
   Panel,
-  SelectInput,
   headingClass,
   inputClass,
   labelClass,
@@ -84,8 +86,7 @@ function stepOf(key: string) {
 }
 
 function seatCount(value: string) {
-  const count = /^\d+$/.test(value.trim()) ? Number(value.trim()) : 0;
-  return count >= 1 && count <= REGISTRATION.maxDelegates ? count : null;
+  return seatsSchema.safeParse(value).success ? Number(value.trim()) : null;
 }
 
 function resizeDelegates(draft: Draft): Draft | string {
@@ -108,17 +109,17 @@ function resizeDelegates(draft: Draft): Draft | string {
 }
 
 function advisorDisplayName(draft: Draft) {
-  const name = `${draft.advisorFirstName.trim()} ${draft.advisorLastName.trim()}`.trim();
-  return draft.advisorPronouns
-    ? `${name} (${pronounsLabel(draft.advisorPronouns, draft.advisorPronounsOther)})`
-    : name;
+  return withPronouns(
+    joinName(draft.advisorFirstName, draft.advisorLastName),
+    draft.advisorPronouns,
+    draft.advisorPronounsOther
+  );
 }
 
 function loadDraft(storageKey: string, fallback: Draft): Draft {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
     if (!saved || typeof saved !== "object") return fallback;
-    const text = (value: unknown, otherwise = "") => (typeof value === "string" ? value : otherwise);
     const savedDelegates: DelegateDraft[] = Array.isArray(saved.delegates)
       ? saved.delegates.slice(0, REGISTRATION.maxDelegates).map(toDelegateDraft)
       : [];
@@ -126,8 +127,7 @@ function loadDraft(storageKey: string, fallback: Draft): Draft {
       ? savedDelegates
       : Array.from({ length: seatCount(text(saved.seats)) ?? 0 }, emptyDelegate);
     const legacyName = typeof saved.advisorName === "string" ? splitName(saved.advisorName) : null;
-    const [legacyCity, legacyState] =
-      typeof saved.schoolCity === "string" ? [] : text(saved.schoolLocation).split(",");
+    const [legacyCity, legacyState] = text(saved.schoolLocation).split(",");
     const advisorPronouns = loadPronouns(saved.advisorPronouns, saved.advisorPronounsOther);
     return {
       advisorFirstName: text(saved.advisorFirstName, legacyName?.first ?? fallback.advisorFirstName),
@@ -213,7 +213,6 @@ export default function RegistrationForm({
 
   const delegates = draft.delegates;
   const atMax = delegates.length >= REGISTRATION.maxDelegates;
-  const fee = estimatedFee(delegates.length);
   const seatsHint = `An estimate is fine. ${estimatedFee(1)} per delegate, paid at the conference.`;
 
   const clearError = (...keys: string[]) =>
@@ -400,8 +399,7 @@ export default function RegistrationForm({
             <dd className="text-black">{delegates.length}</dd>
             <dt className="text-gray-500">Fee</dt>
             <dd className="text-black">
-              {fee}, paid at the conference
-              <span className="block text-gray-500">{feeBreakdown(delegates.length)}</span>
+              <FeeSummary seats={delegates.length} />
             </dd>
           </dl>
           <p className="mt-6 text-sm text-black">
@@ -454,36 +452,17 @@ export default function RegistrationForm({
                     />
                   </Field>
                 </div>
-                <Field
-                  id="advisorPronouns"
-                  label="Pronouns"
+                <PronounsField
+                  control={control("advisorPronouns")}
+                  otherControl={control("advisorPronounsOther")}
+                  otherLabel="Your pronouns"
+                  value={draft.advisorPronouns}
+                  other={draft.advisorPronounsOther}
                   error={errors.advisorPronouns ?? errors.advisorPronounsOther}
                   className="sm:w-60"
-                >
-                  <SelectInput
-                    {...control("advisorPronouns")}
-                    value={draft.advisorPronouns}
-                    onChange={(event) => setField("advisorPronouns", event.target.value)}
-                  >
-                    <option value="">Select</option>
-                    {PRONOUNS.map((pronoun) => (
-                      <option key={pronoun} value={pronoun}>
-                        {pronoun}
-                      </option>
-                    ))}
-                  </SelectInput>
-                  {draft.advisorPronouns === PRONOUNS_OTHER && (
-                    <input
-                      {...control("advisorPronounsOther")}
-                      aria-label="Your pronouns"
-                      className={inputClass}
-                      maxLength={40}
-                      placeholder="ze/zir"
-                      value={draft.advisorPronounsOther}
-                      onChange={(event) => setField("advisorPronounsOther", event.target.value)}
-                    />
-                  )}
-                </Field>
+                  onChange={(value) => setField("advisorPronouns", value)}
+                  onOtherChange={(value) => setField("advisorPronounsOther", value)}
+                />
                 <div className="space-y-1.5">
                   <p className="text-sm font-semibold text-black">Email</p>
                   <p className="text-sm text-black">{email}</p>
@@ -649,8 +628,7 @@ export default function RegistrationForm({
                     <div className="flex justify-between gap-4 border-t border-gray-200 pt-6 text-sm">
                       <span className="font-semibold text-black">Fee</span>
                       <span className="text-right text-black">
-                        {fee}, paid at the conference
-                        <span className="block text-gray-500">{feeBreakdown(delegates.length)}</span>
+                        <FeeSummary seats={delegates.length} />
                       </span>
                     </div>
                     {errorMessage}
