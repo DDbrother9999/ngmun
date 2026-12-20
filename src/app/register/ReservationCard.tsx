@@ -5,11 +5,19 @@ import { CONFERENCE } from "@/config/features";
 import { formatPhone, withPronouns } from "@/lib/registration/schema";
 import type { Reservation } from "@/lib/registration/store";
 import DelegateRoster from "./DelegateRoster";
-import { FeeSummary, Panel, textLink } from "./ui";
+import {
+  DetailList,
+  FeeRow,
+  Panel,
+  SummaryColumns,
+  SummarySection,
+  headingClass,
+  textLink,
+} from "./ui";
 
-type Roster = Pick<Reservation, "delegates" | "version" | "seats">;
+type Roster = Pick<Reservation, "delegates" | "version">;
 
-const rosterOf = ({ delegates, version, seats }: Reservation): Roster => ({ delegates, version, seats });
+const rosterOf = ({ delegates, version }: Reservation): Roster => ({ delegates, version });
 
 export default function ReservationCard({
   reservation,
@@ -26,50 +34,56 @@ export default function ReservationCard({
     setRoster(rosterOf(reservation));
   }
 
-  const onSaved = (saved: Pick<Reservation, "delegates" | "version">) => {
+  const onSaved = (saved: Roster) => {
     setKnownVersions((versions) => [...versions, saved.version]);
-    setRoster({ ...saved, seats: saved.delegates.length });
+    setRoster(saved);
   };
 
   return (
     <Panel>
-      <h2 className="text-2xl font-bold text-black">{reservation.school}</h2>
-      {reservation.schoolAddress && (
-        <p className="mt-1 text-sm text-gray-600">{reservation.schoolAddress}</p>
-      )}
+      <h2 className={headingClass}>{reservation.school}</h2>
+      <p className="mt-1 text-sm text-gray-600">Registration ID {reservation.regId}</p>
 
-      <dl className="mt-8 grid grid-cols-[9rem,1fr] gap-y-2 text-sm">
-        <dt className="text-gray-500">Registration ID</dt>
-        <dd className="text-black">{reservation.regId}</dd>
-        <dt className="text-gray-500">Advisor</dt>
-        <dd className="text-black">
-          {withPronouns(reservation.advisorName, reservation.advisorPronouns)}
-          <br />
-          {formatPhone(reservation.advisorPhone)}
-        </dd>
-        <dt className="text-gray-500">Delegates</dt>
-        <dd className="text-black">{roster.seats}</dd>
-        <dt className="text-gray-500">Fee</dt>
-        <dd className="text-black">
-          <FeeSummary seats={roster.seats} />
-        </dd>
-      </dl>
-
-      <DelegateRoster
-        regId={reservation.regId}
-        version={roster.version}
-        delegates={roster.delegates}
-        canEdit={canEdit}
-        onSaved={onSaved}
-      />
-
-      <p className="mt-8 text-sm text-black">
-        {canEdit ? "To change the school or advisor, email" : "To make changes, email"}{" "}
-        <a href={`mailto:${CONFERENCE.email}`} className={textLink}>
-          {CONFERENCE.email}
-        </a>
-        .
-      </p>
+      <SummaryColumns
+        className="mt-8"
+        aside={
+          <>
+            <SummarySection title="Advisor">
+              <DetailList
+                items={[
+                  ["Name", withPronouns(reservation.advisorName, reservation.advisorPronouns)],
+                  ["Email", reservation.advisorEmail],
+                  ["Phone", formatPhone(reservation.advisorPhone)],
+                ]}
+              />
+            </SummarySection>
+            <SummarySection title="School">
+              <DetailList
+                items={[
+                  ["School", reservation.school],
+                  ["Address", reservation.schoolAddress || "—"],
+                ]}
+              />
+            </SummarySection>
+            <FeeRow seats={roster.delegates.length} />
+            <p className="text-sm text-gray-600">
+              {canEdit ? "To change the school or advisor, email" : "To make changes, email"}{" "}
+              <a href={`mailto:${CONFERENCE.email}`} className={textLink}>
+                {CONFERENCE.email}
+              </a>
+              .
+            </p>
+          </>
+        }
+      >
+        <DelegateRoster
+          regId={reservation.regId}
+          version={roster.version}
+          delegates={roster.delegates}
+          canEdit={canEdit}
+          onSaved={onSaved}
+        />
+      </SummaryColumns>
     </Panel>
   );
 }

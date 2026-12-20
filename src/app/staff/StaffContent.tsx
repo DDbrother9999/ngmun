@@ -112,7 +112,11 @@ export default function StaffContent() {
                     <SectionHeading>Committees</SectionHeading>
                     <div className="mt-12 divide-y divide-gray-200">
                         {committees.map((committee) => (
-                            <div key={committee.name} className="py-10 first:pt-0">
+                            <div
+                                key={committee.name}
+                                id={committee.id}
+                                className="scroll-mt-24 py-10 first:pt-0"
+                            >
                                 <AnimateOnScroll>
                                     <h3 className="text-center text-lg font-bold text-black md:text-xl">
                                         {committee.name}

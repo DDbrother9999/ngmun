@@ -35,8 +35,12 @@ import DelegateFields, {
 } from "./DelegateFields";
 import DelegateTable from "./DelegateTable";
 import {
+  DetailList,
+  FeeRow,
   FeeSummary,
   Panel,
+  SummaryColumns,
+  SummarySection,
   headingClass,
   inputClass,
   labelClass,
@@ -75,7 +79,6 @@ const STEPS: { title: string; schema: ZodTypeAny }[] = [
   { title: "Review", schema: registrationSchema },
 ];
 const LAST_STEP = STEPS.length - 1;
-const reviewListClass = "grid grid-cols-[5rem,minmax(0,1fr)] gap-x-3 gap-y-2 text-sm";
 
 const fieldId = (key: string) => key.replace(/\./g, "-");
 
@@ -381,7 +384,7 @@ export default function RegistrationForm({
 
   if (submitted) {
     return (
-      <div ref={topRef} className="scroll-mt-28">
+      <div ref={topRef} className="max-w-3xl scroll-mt-28">
         <Panel>
           <h2 id="step-heading" tabIndex={-1} className={headingClass}>
             You&apos;re registered
@@ -418,7 +421,7 @@ export default function RegistrationForm({
   }
 
   return (
-    <div ref={topRef} className="scroll-mt-28">
+    <div ref={topRef} className={cn("scroll-mt-28", step < LAST_STEP && "max-w-3xl")}>
       <StepIndicator step={step} reached={reached} onSelect={selectStep} />
 
       <form ref={formRef} onSubmit={handleSubmit} noValidate className="mt-6">
@@ -602,46 +605,43 @@ export default function RegistrationForm({
                   </a>{" "}
                   with any questions.
                 </p>
-                <div data-wide className="grid gap-10 lg:grid-cols-[minmax(0,1fr),18rem] lg:gap-8">
+                <SummaryColumns
+                  aside={
+                    <>
+                      <ReviewSection title="Advisor" onEdit={() => goTo(0)}>
+                        <DetailList
+                          items={[
+                            ["Name", advisorDisplayName(draft)],
+                            ["Email", email],
+                            ["Phone", formatPhone(draft.advisorPhone)],
+                          ]}
+                        />
+                      </ReviewSection>
+                      <ReviewSection title="School" onEdit={() => goTo(1)}>
+                        <DetailList
+                          items={[
+                            ["School", draft.school.trim()],
+                            ["Address", formatAddress(draft)],
+                          ]}
+                        />
+                      </ReviewSection>
+                      <FeeRow seats={delegates.length} />
+                      {errorMessage}
+                      <div className="flex flex-col gap-3">
+                        <button type="submit" disabled={submitting} className={primaryButton}>
+                          {submitting ? "Submitting..." : "Submit registration"}
+                        </button>
+                        <button type="button" onClick={() => goTo(step - 1)} className={secondaryButton}>
+                          Back
+                        </button>
+                      </div>
+                    </>
+                  }
+                >
                   <ReviewSection title={`Delegates (${delegates.length})`} onEdit={() => goTo(2)}>
                     <DelegateTable delegates={delegates} />
                   </ReviewSection>
-                  <aside className="space-y-6 border-t border-gray-200 pt-6 lg:sticky lg:top-28 lg:self-start lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
-                    <ReviewSection title="Advisor" onEdit={() => goTo(0)}>
-                      <dl className={reviewListClass}>
-                        <dt className="text-gray-500">Name</dt>
-                        <dd className="min-w-0 break-words text-black">{advisorDisplayName(draft)}</dd>
-                        <dt className="text-gray-500">Email</dt>
-                        <dd className="min-w-0 break-words text-black">{email}</dd>
-                        <dt className="text-gray-500">Phone</dt>
-                        <dd className="min-w-0 text-black">{formatPhone(draft.advisorPhone)}</dd>
-                      </dl>
-                    </ReviewSection>
-                    <ReviewSection title="School" onEdit={() => goTo(1)}>
-                      <dl className={reviewListClass}>
-                        <dt className="text-gray-500">School</dt>
-                        <dd className="min-w-0 break-words text-black">{draft.school.trim()}</dd>
-                        <dt className="text-gray-500">Address</dt>
-                        <dd className="min-w-0 break-words text-black">{formatAddress(draft)}</dd>
-                      </dl>
-                    </ReviewSection>
-                    <div className="flex justify-between gap-4 border-t border-gray-200 pt-6 text-sm">
-                      <span className="font-semibold text-black">Fee</span>
-                      <span className="text-right text-black">
-                        <FeeSummary seats={delegates.length} />
-                      </span>
-                    </div>
-                    {errorMessage}
-                    <div className="flex flex-col gap-3">
-                      <button type="submit" disabled={submitting} className={primaryButton}>
-                        {submitting ? "Submitting..." : "Submit registration"}
-                      </button>
-                      <button type="button" onClick={() => goTo(step - 1)} className={secondaryButton}>
-                        Back
-                      </button>
-                    </div>
-                  </aside>
-                </div>
+                </SummaryColumns>
               </>
             )}
           </div>
@@ -740,14 +740,15 @@ function ReviewSection({
   children: React.ReactNode;
 }) {
   return (
-    <section className="border-t border-gray-200 pt-6 first:border-t-0 first:pt-0">
-      <div className="flex items-baseline justify-between">
-        <h3 className={labelClass}>{title}</h3>
+    <SummarySection
+      title={title}
+      action={
         <button type="button" onClick={onEdit} aria-label={`Edit ${title}`} className={cn(textLink, "text-sm")}>
           Edit
         </button>
-      </div>
-      <div className="mt-4">{children}</div>
-    </section>
+      }
+    >
+      {children}
+    </SummarySection>
   );
 }

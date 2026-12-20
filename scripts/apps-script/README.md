@@ -28,17 +28,26 @@ Do this once, signed in as ngmun@nobles.edu, at console.cloud.google.com.
    match it.
 3. **Deploy → Manage deployments → edit (pencil) → Version: New version →
    Deploy.** Editing the existing deployment keeps the `/exec` URL. A new
-   deployment changes it, and then `APPS_SCRIPT_URL` and
-   `EMAIL_SIGNUP_ENDPOINT` both need updating.
+   deployment changes it, and then `APPS_SCRIPT_URL` needs updating and the
+   site needs rebuilding.
    Settings: *Execute as: Me*, *Who has access: Anyone*.
 4. If Google asks to re-authorize, run any function once from the editor and
    accept.
+5. Pick **installEditLogging** in the editor's function menu and **Run**, then
+   accept the permission prompt. This makes hand edits on the sheet show up in
+   the **log**. It sets up two triggers for `logSheetEdits`: on change, and
+   every 10 minutes to catch anything Google didn't report or a run skipped
+   because the script was busy. The
+   first run also logs what was changed by hand before now, as "sheet edit
+   (before logging)". Run it again whenever you paste a new `Code.gs`; it
+   replaces the old triggers. Each run's **Executions** entry says what it
+   logged.
 
 ## Website environment variables
 
 | Variable | Value |
 | --- | --- |
-| `APPS_SCRIPT_URL` | The script deployment's `/exec` URL |
+| `APPS_SCRIPT_URL` | The script deployment's `/exec` URL. Used for registration and the email signup; the signup reads it at build time, so a production build fails without it |
 | `APPS_SCRIPT_SECRET` | Same as the `SHARED_SECRET` script property |
 | `NEXTAUTH_URL` | `https://<your site>/ngmun/api/auth` (the path is required) |
 | `NEXTAUTH_SECRET` | `openssl rand -base64 32` |
@@ -64,11 +73,12 @@ who asked to hear when it opens.
 - **registrations**: one row per school. **Registration ID** looks like
   `NGMUNIX-A3EB6`. Staff can add or reorder columns and fill in **Notes** and
   **Paid**. **Advisor Email** decides who can sign in and see the
-  registration; change it to hand a registration to someone else. Don't edit
-  **Registration ID**.
+  registration; change it to hand a registration to someone else.
+  **Delegates** is kept equal to the school's rows on the **delegates** tab.
+  Don't edit **Registration ID**.
 - **delegates**: the current list, one row per delegate, linked to its school
   by **Registration ID**. **Delegate ID** is the school's code plus a
-  two-digit number, like `A3EB6-07`. Numbers count up from 00 and aren't
+  two-digit number, like `A3EB6-07`. Numbers count up from 01 and aren't
   reused when a delegate is removed, so each one means one student in the log.
   Only once a school has used all 100 do new delegates get a removed
   delegate's number. Rows made before this change keep IDs like
@@ -76,18 +86,27 @@ who asked to hear when it opens.
   **Position** when you assign them; advisors see both on their registration
   page, and their edits never overwrite them. Don't edit **Delegate ID** or
   **Registration ID**.
-- **delegate log**: every change, newest at the bottom. Each row is an
-  **ADD**, **MODIFY** or **REMOVE** with the delegate's details after the
-  change (for REMOVE, their last details), their Committee and Position at the
-  time, which fields changed, and who made it. The script only ever adds rows
-  here, so it's the full history. Don't edit it.
+- **log**: every change to the **registrations** and **delegates** tabs,
+  newest at the bottom. **Tab** says which one, DELEGATES or REGISTRATIONS.
+  Each row is an **ADD**, **MODIFY** or **REMOVE** with the row's details after
+  the change (for REMOVE, its last details), which fields changed, and who made
+  it. Delegate rows also keep their Committee and Position at the time. Changes
+  to **Created At**, **Delegates** and columns staff added aren't logged. The
+  script only ever adds rows here, so it's the full history. Don't edit it.
+  This tab used to be called **delegate log**; the script finds it under
+  either name.
 
-You can add a delegate by hand on the **delegates** tab, even by copying a row.
-Leave **Delegate ID** blank or copied; the script gives the row its own ID the
-next time that advisor opens the registration page, and logs it as an ADD by
-"sheet edit". If you change a delegate's details while an advisor has the
-editor open, their save is refused and they're asked to reload, so neither
-change is lost.
+Hand edits on the **registrations** and **delegates** tabs are logged within a
+few seconds: changed cells as a MODIFY, deleted rows as a REMOVE, new rows as
+an ADD. **Changed By** reads "sheet edit: " and the editor's email, or just
+"sheet edit" when Google doesn't share the email. To add a delegate, add a row
+with its **Registration ID**, or copy a row; leave **Delegate ID** blank or
+copied and the script gives it its own. If you change a delegate's details
+while an advisor has the editor open, their save is refused and they're asked
+to reload, so neither change is lost. Don't rename or delete the
+**registrations**, **delegates** or **log** tabs: until the script finds them
+again it stops saving and logging, and each run fails with a message naming
+the missing tab.
 
 Advisors can add, remove and edit delegates on the registration page. To stop
 that, set `changesCloseAt` in `src/config/registration.ts`; after that date

@@ -22,59 +22,39 @@ const SECTIONS: { heading: string; type: Committee['type'] }[] = [
     { heading: "Crisis", type: "Crisis" }
 ];
 
-function CommitteeRow({ committee, index }: { committee: Committee; index: number }) {
-    const flipped = index % 2 === 1;
-
+function CommitteeTile({ committee, index }: { committee: Committee; index: number }) {
     return (
         <AnimateOnScroll>
-            <Link href={`/committees/${committee.id}`} className="group block">
+            <Link
+                href={`/committees/${committee.id}`}
+                className="group relative block aspect-square overflow-hidden"
+            >
+                <Image
+                    src={`${basePath}/${committee.image}`}
+                    alt=""
+                    fill
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                    className="object-cover transition-transform duration-500 group-hover:scale-105"
+                />
                 <div
-                    className={`flex flex-col gap-8 py-12 md:flex-row md:items-center md:gap-14 ${
-                        flipped ? 'md:flex-row-reverse' : ''
-                    }`}
-                >
-                    <div className="relative h-56 w-full overflow-hidden md:h-72 md:w-2/5">
-                        <Image
-                            src={`${basePath}/${committee.image}`}
-                            alt=""
-                            fill
-                            sizes="(max-width: 768px) 100vw, 40vw"
-                            quality={60}
-                            className="object-cover"
-                        />
-                        <div
-                            className="absolute inset-0 mix-blend-multiply"
-                            style={{ backgroundColor: TINTS[index % TINTS.length], opacity: 0.5 }}
-                        />
-                        <div className="absolute inset-0 bg-black/40" />
-                        <div className="absolute inset-0 flex items-center justify-center p-6">
-                            <span
-                                className="text-center text-2xl font-bold uppercase leading-tight tracking-[0.12em] text-white md:text-3xl"
-                                style={{ textShadow: "0 2px 12px rgba(0,0,0,0.55)" }}
-                            >
-                                {committee.committeeName}
-                            </span>
-                        </div>
-                    </div>
+                    className="absolute inset-0 mix-blend-multiply"
+                    style={{ backgroundColor: TINTS[index % TINTS.length], opacity: 0.5 }}
+                />
+                <div className="absolute inset-0 bg-black/45 transition-colors duration-300 group-hover:bg-black/55" />
+                <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/60 to-transparent" />
 
-                    <div className="md:w-3/5">
-                        <h3
-                            className="mb-4 text-2xl font-bold leading-tight tracking-tight text-black transition-colors group-hover:text-[#4A90E2] md:text-3xl"
-                        >
-                            {committee.title}
-                        </h3>
-                        <p className="mb-8 max-w-xl leading-relaxed text-black">
-                            {committee.description}
-                        </p>
-                        <div className="space-y-1 text-sm">
-                            {committee.chairs.map((chair) => (
-                                <p key={chair.name} className="text-black">
-                                    <span className="font-bold">{chair.name}</span>, {chair.role}
-                                </p>
-                            ))}
-                        </div>
-                    </div>
+                <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-white">
+                    <p className="text-2xl font-bold uppercase leading-tight tracking-[0.12em]">
+                        {committee.committeeName}
+                    </p>
+                    <p className="mt-3 text-sm leading-snug text-white/90">
+                        {committee.title}
+                    </p>
                 </div>
+
+                <p className="absolute inset-x-0 bottom-0 p-5 text-center text-xs font-semibold uppercase tracking-[0.15em] text-white/85">
+                    {committee.chairs.map((chair) => chair.name).join(" & ")}
+                </p>
             </Link>
         </AnimateOnScroll>
     );
@@ -112,7 +92,7 @@ export default function CommitteesContent() {
                 </div>
             </div>
 
-            <div className="mx-auto max-w-6xl px-6">
+            <div className="mx-auto max-w-5xl px-6">
                 {SECTIONS.map((section) => {
                     const sectionCommittees = COMMITTEES.filter((c) => c.type === section.type);
                     if (sectionCommittees.length === 0) return null;
@@ -125,9 +105,9 @@ export default function CommitteesContent() {
                                 </h2>
                             </AnimateOnScroll>
 
-                            <div className="mt-6 divide-y divide-gray-200">
+                            <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                                 {sectionCommittees.map((committee) => (
-                                    <CommitteeRow
+                                    <CommitteeTile
                                         key={committee.id}
                                         committee={committee}
                                         index={COMMITTEES.indexOf(committee)}

@@ -43,10 +43,13 @@ const CONFIG = {
       'Position',
     ],
   },
-  DELEGATE_LOG: {
-    name: 'delegate log',
+  LOG: {
+    name: 'log',
+    formerNames: ['delegate log'],
+    fillExisting: { Tab: 'DELEGATES' },
     headers: [
       'Timestamp',
+      'Tab',
       'Action',
       'Delegate ID',
       'Registration ID',
@@ -62,6 +65,17 @@ const CONFIG = {
       'Dietary Notes',
       'Committee',
       'Position',
+      'Street Address',
+      'City',
+      'State',
+      'ZIP Code',
+      'Advisor First Name',
+      'Advisor Last Name',
+      'Advisor Pronouns',
+      'Advisor Email',
+      'Advisor Phone',
+      'Notes',
+      'Paid',
       'Changed Fields',
       'Changed By',
     ],
@@ -82,6 +96,10 @@ const DELEGATE_FIELDS = [
   ['dietary', 'Dietary'],
   ['dietaryNotes', 'Dietary Notes'],
 ];
+
+const REGISTRATION_COLUMNS = CONFIG.REGISTRATIONS.headers.filter(function (header) {
+  return ['Registration ID', 'Created At', 'Delegates'].indexOf(header) === -1;
+});
 
 function doPost(e) {
   let data;
@@ -134,17 +152,22 @@ function requireSecret(provided) {
   }
 }
 
-function withLock(fn) {
+function withLock(fn, skipIfBusy) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  if (skipIfBusy) {
+    if (!lock.tryLock(1000)) return null;
+  } else {
+    lock.waitLock(30000);
+  }
   try {
     return fn();
   } finally {
+    SpreadsheetApp.flush();
     lock.releaseLock();
   }
 }
 
-const cache = { book: null, sheets: {}, headers: new Map(), ready: {} };
+const cache = { book: null, byName: null, sheets: {}, headers: new Map(), ready: {}, inserted: {} };
 
 function spreadsheet() {
   if (!cache.book) cache.book = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
@@ -154,13 +177,16 @@ function spreadsheet() {
 function findSheet(spec) {
   const key = spec.name.toLowerCase();
   if (!(key in cache.sheets)) {
-    const book = spreadsheet();
-    cache.sheets[key] =
-      book.getSheetByName(spec.name) ||
-      book.getSheets().find(function (sheet) {
-        return sheet.getName().toLowerCase() === key;
-      }) ||
-      null;
+    if (!cache.byName) {
+      cache.byName = {};
+      spreadsheet().getSheets().forEach(function (sheet) {
+        cache.byName[sheet.getName().toLowerCase()] = sheet;
+      });
+    }
+    const name = [spec.name].concat(spec.formerNames || []).find(function (candidate) {
+      return candidate.toLowerCase() in cache.byName;
+    });
+    cache.sheets[key] = name ? cache.byName[name.toLowerCase()] : null;
   }
   return cache.sheets[key];
 }
@@ -170,8 +196,10 @@ function getSheet(spec) {
   let sheet = findSheet(spec);
   if (cache.ready[key]) return sheet;
   if (!sheet) {
+    refuseToRecreate(spec);
     sheet = spreadsheet().insertSheet(spec.name);
     cache.sheets[key] = sheet;
+    cache.inserted[key] = true;
   }
   cache.ready[key] = true;
 
@@ -188,10 +216,30 @@ function getSheet(spec) {
     return existing.indexOf(header) === -1;
   });
   if (missing.length) {
+    const extraColumns = existing.length + missing.length - sheet.getMaxColumns();
+    if (extraColumns > 0) sheet.insertColumnsAfter(sheet.getMaxColumns(), extraColumns);
     sheet.getRange(1, existing.length + 1, 1, missing.length).setValues([missing]);
     cache.headers.set(sheet, existing.concat(missing));
+    const rows = sheet.getLastRow() - 1;
+    missing.forEach(function (header, index) {
+      const fill = spec.fillExisting && spec.fillExisting[header];
+      if (fill && rows > 0) sheet.getRange(2, existing.length + 1 + index, rows, 1).setValue(fill);
+    });
   }
   return sheet;
+}
+
+function refuseToRecreate(spec) {
+  const dataTabs = [CONFIG.REGISTRATIONS, CONFIG.DELEGATES, CONFIG.LOG];
+  if (dataTabs.indexOf(spec) === -1) return;
+  const established = dataTabs.some(function (other) {
+    return other !== spec && findSheet(other) && !cache.inserted[other.name.toLowerCase()];
+  });
+  if (established) {
+    throw new Error(
+      'Can\'t find the "' + spec.name + '" tab. Rename it back (or add an empty tab with that name) and try again.'
+    );
+  }
 }
 
 function readHeaders(sheet, width) {
@@ -246,24 +294,18 @@ function appendRecords(sheet, records, lastRow) {
     });
   });
   const after = lastRow === undefined ? sheet.getLastRow() : lastRow;
+  const extraRows = after + rows.length - sheet.getMaxRows();
+  if (extraRows > 0) sheet.insertRowsAfter(sheet.getMaxRows(), extraRows);
   sheet.getRange(after + 1, 1, rows.length, headers.length).setValues(rows);
 }
 
-function loggedNumbers(logSheet, regId) {
-  const lastRow = logSheet.getLastRow();
-  if (lastRow < 2) return [];
-  const headers = readHeaders(logSheet);
-  const idColumn = headers.indexOf('Delegate ID');
-  const regColumn = headers.indexOf('Registration ID');
-  const first = Math.min(idColumn, regColumn);
-  return logSheet
-    .getRange(2, first + 1, lastRow - 1, Math.abs(idColumn - regColumn) + 1)
-    .getValues()
-    .filter(function (row) {
-      return cellText(row[regColumn - first]) === regId;
+function loggedNumbers(logRecords, regId) {
+  return logRecords
+    .filter(function (record) {
+      return cellText(record['Registration ID']) === regId;
     })
-    .map(function (row) {
-      return delegateNumber(row[idColumn - first]);
+    .map(function (record) {
+      return delegateNumber(record['Delegate ID']);
     });
 }
 
@@ -348,7 +390,7 @@ function uniqueCode(taken) {
 }
 
 const DELEGATE_NUMBERS = Array.from({ length: 100 }, function (_, n) {
-  return (n < 10 ? '0' : '') + n;
+  return String(n + 1).padStart(2, '0');
 });
 
 function delegateNumber(id) {
@@ -490,11 +532,36 @@ function logRecord(timestamp, action, id, regId, school, delegate, changedFields
     record['Committee'] = asText(cellText(assigned['Committee']));
     record['Position'] = asText(cellText(assigned['Position']));
   }
+  return stampLog(record, timestamp, 'DELEGATES', action, changedFields, changedBy);
+}
+
+function stampLog(record, timestamp, tab, action, changedFields, changedBy) {
   record['Timestamp'] = timestamp;
+  record['Tab'] = tab;
   record['Action'] = action;
   record['Changed Fields'] = changedFields.join(', ');
   record['Changed By'] = asText(changedBy);
   return record;
+}
+
+function loggedText(value) {
+  return value === false ? '' : cellText(value);
+}
+
+function registrationValues(record) {
+  const values = {};
+  REGISTRATION_COLUMNS.forEach(function (column) {
+    values[column] = loggedText(record[column]);
+  });
+  return values;
+}
+
+function registrationLogRecord(timestamp, action, registration, changedFields, changedBy) {
+  const record = { 'Registration ID': asText(cellText(registration['Registration ID'])) };
+  REGISTRATION_COLUMNS.forEach(function (column) {
+    record[column] = asText(loggedText(registration[column]));
+  });
+  return stampLog(record, timestamp, 'REGISTRATIONS', action, changedFields, changedBy);
 }
 
 function handleEmailSignup(data) {
@@ -563,7 +630,7 @@ function reserve(data) {
       return null;
     }
 
-    const logSheet = getSheet(CONFIG.DELEGATE_LOG);
+    const logSheet = getSheet(CONFIG.LOG);
     const delegateSheet = getSheet(CONFIG.DELEGATES);
     const logEnd = logSheet.getLastRow();
     const delegateEnd = delegateSheet.getLastRow();
@@ -575,21 +642,23 @@ function reserve(data) {
     const schoolCode = uniqueCode(takenSchoolCodes);
     const id = String(data.idPrefix || 'NGMUN') + '-' + schoolCode;
     const now = new Date();
-    const row = {
-      'Registration ID': asText(id),
-      'Created At': now,
-      School: asText(reservation.school),
-      'Street Address': asText(reservation.schoolStreet),
-      City: asText(reservation.schoolCity),
-      State: asText(reservation.schoolState),
-      'ZIP Code': asText(reservation.schoolZip),
-      'Advisor First Name': asText(reservation.advisorFirstName),
-      'Advisor Last Name': asText(reservation.advisorLastName),
-      'Advisor Pronouns': asText(reservation.advisorPronouns),
-      'Advisor Email': asText(reservation.advisorEmail),
-      'Advisor Phone': asText(reservation.advisorPhone),
-      Delegates: reservation.seats,
+    const fields = {
+      'Registration ID': id,
+      School: reservation.school,
+      'Street Address': reservation.schoolStreet,
+      City: reservation.schoolCity,
+      State: reservation.schoolState,
+      'ZIP Code': reservation.schoolZip,
+      'Advisor First Name': reservation.advisorFirstName,
+      'Advisor Last Name': reservation.advisorLastName,
+      'Advisor Pronouns': reservation.advisorPronouns,
+      'Advisor Email': reservation.advisorEmail,
+      'Advisor Phone': reservation.advisorPhone,
     };
+    const row = { 'Created At': now, Delegates: reservation.seats };
+    Object.keys(fields).forEach(function (header) {
+      row[header] = asText(fields[header]);
+    });
     if (!reservation.schoolCity && input.schoolLocation) {
       row['City and State'] = asText(cellText(input.schoolLocation));
     }
@@ -600,9 +669,11 @@ function reserve(data) {
     appendRecords(sheet, [row], records.length + 1);
     appendRecords(
       logSheet,
-      delegates.map(function (delegate, index) {
-        return logRecord(now, 'ADD', delegateIds[index], id, reservation.school, delegate, [], reservation.advisorEmail, null);
-      }),
+      [registrationLogRecord(now, 'ADD', fields, [], reservation.advisorEmail)].concat(
+        delegates.map(function (delegate, index) {
+          return logRecord(now, 'ADD', delegateIds[index], id, reservation.school, delegate, [], reservation.advisorEmail, null);
+        })
+      ),
       logEnd
     );
     appendRecords(
@@ -648,7 +719,9 @@ function listReservations(data) {
   });
   let delegateRecords = readRecords(findSheet(CONFIG.DELEGATES));
   if (rowsNeedingIds(delegateRecords, regIds).length) {
-    delegateRecords = repairDelegateIds(records);
+    delegateRecords = withLock(function () {
+      return syncLog('sheet edit').delegates;
+    });
   }
 
   const delegatesById = {};
@@ -671,7 +744,6 @@ function listReservations(data) {
       advisorPronouns: cellText(record['Advisor Pronouns']),
       advisorEmail: email,
       advisorPhone: String(record['Advisor Phone']),
-      seats: Number(record['Delegates']) || 0,
       delegates: delegates,
       version: fingerprint(delegates),
     };
@@ -683,12 +755,10 @@ function listReservations(data) {
 function rowsNeedingIds(records, regIds) {
   const seen = new Set();
   return records.filter(function (record) {
-    const regId = cellText(record['Registration ID']);
-    if (regIds.indexOf(regId) === -1) return false;
     const id = cellText(record['Delegate ID']);
-    if (!id || seen.has(regId + '|' + id)) return true;
-    seen.add(regId + '|' + id);
-    return false;
+    const duplicate = seen.has(id);
+    if (id) seen.add(id);
+    return regIds.indexOf(cellText(record['Registration ID'])) !== -1 && (!id || duplicate);
   });
 }
 
@@ -696,48 +766,196 @@ function delegateIdOf(record) {
   return record['Delegate ID'];
 }
 
-function repairDelegateIds(registrations) {
-  return withLock(function () {
-    const sheet = getSheet(CONFIG.DELEGATES);
-    const records = readRecords(sheet);
-    const schools = {};
-    registrations.forEach(function (registration) {
-      schools[cellText(registration['Registration ID'])] = cellText(registration['School']);
-    });
-    const broken = rowsNeedingIds(records, Object.keys(schools));
-    if (!broken.length) return records;
+function assignMissingIds(sheet, records, regIds, logRecords) {
+  const broken = rowsNeedingIds(records, regIds);
+  if (!broken.length) return;
 
-    const logSheet = getSheet(CONFIG.DELEGATE_LOG);
-    const column = readHeaders(sheet).indexOf('Delegate ID') + 1;
-    const brokenRows = new Set(broken);
-    const makers = {};
-    const now = new Date();
-    const log = broken.map(function (record) {
-      const regId = cellText(record['Registration ID']);
-      if (!makers[regId]) {
-        const rows = records.filter(function (other) {
-          return cellText(other['Registration ID']) === regId;
-        });
-        makers[regId] = delegateIdMaker(
-          regId,
-          rows.map(delegateIdOf),
-          rows
-            .filter(function (other) {
-              return !brokenRows.has(other);
-            })
-            .map(delegateIdOf),
-          loggedNumbers(logSheet, regId)
-        );
-      }
+  const column = readHeaders(sheet).indexOf('Delegate ID') + 1;
+  const brokenRows = new Set(broken);
+  const makers = {};
+  const failed = {};
+  const fixed = broken.filter(function (record) {
+    const regId = cellText(record['Registration ID']);
+    if (failed[regId]) return false;
+    if (!makers[regId]) {
+      const rows = records.filter(function (other) {
+        return cellText(other['Registration ID']) === regId;
+      });
+      makers[regId] = delegateIdMaker(
+        regId,
+        rows.map(delegateIdOf),
+        rows
+          .filter(function (other) {
+            return !brokenRows.has(other);
+          })
+          .map(delegateIdOf),
+        loggedNumbers(logRecords, regId)
+      );
+    }
+    try {
       record['Delegate ID'] = makers[regId]();
-      return logRecord(now, 'ADD', record['Delegate ID'], regId, schools[regId], delegateFromRecord(record), [], 'sheet edit', record);
-    });
-    broken.forEach(function (record) {
-      sheet.getRange(record._row, column).setValue(asText(record['Delegate ID']));
-    });
-    appendRecords(logSheet, log);
-    return records;
+      return true;
+    } catch (error) {
+      failed[regId] = true;
+      console.error('Could not give new delegate IDs for ' + regId + ': ' + error.message);
+      return false;
+    }
   });
+  runs(fixed, function (record) {
+    return record._row;
+  }).forEach(function (rows) {
+    sheet.getRange(rows[0]._row, column, rows.length, 1).setValues(
+      rows.map(function (record) {
+        return [asText(record['Delegate ID'])];
+      })
+    );
+  });
+}
+
+function delegateValues(record) {
+  const delegate = delegateFromRecord(record);
+  const values = { 'Registration ID': cellText(record['Registration ID']) };
+  DELEGATE_FIELDS.forEach(function (field) {
+    values[field[1]] = delegate[field[0]];
+  });
+  values['Committee'] = cellText(record['Committee']);
+  values['Position'] = cellText(record['Position']);
+  return values;
+}
+
+function loggedAt(record) {
+  const value = record['Timestamp'];
+  return value instanceof Date ? value.getTime() : Date.parse(value) || 0;
+}
+
+function lastLogged(logRecords, tab, idColumn) {
+  const state = {};
+  logRecords
+    .slice()
+    .sort(function (a, b) {
+      return loggedAt(a) - loggedAt(b) || a._row - b._row;
+    })
+    .forEach(function (record) {
+      if ((cellText(record['Tab']) || 'DELEGATES') !== tab) return;
+      const id = cellText(record[idColumn]);
+      if (!id) return;
+      if (cellText(record['Action']) === 'REMOVE') delete state[id];
+      else state[id] = record;
+    });
+  return state;
+}
+
+function diffLog(current, logged, idColumn, values, entry) {
+  const log = [];
+  const seen = {};
+  current.forEach(function (record) {
+    const id = cellText(record[idColumn]);
+    if (!id || seen[id]) return;
+    seen[id] = true;
+    const before = logged[id];
+    if (!before) {
+      log.push(entry('ADD', record, []));
+      return;
+    }
+    const oldValues = values(before);
+    const newValues = values(record);
+    const changed = Object.keys(newValues).filter(function (column) {
+      return oldValues[column] !== newValues[column];
+    });
+    if (changed.length) log.push(entry('MODIFY', record, changed));
+  });
+  Object.keys(logged).forEach(function (id) {
+    if (!seen[id]) log.push(entry('REMOVE', logged[id], []));
+  });
+  return log;
+}
+
+function updateDelegateCounts(regSheet, registrations, records) {
+  const column = readHeaders(regSheet).indexOf('Delegates') + 1;
+  if (!column) return;
+  const counts = {};
+  records.forEach(function (record) {
+    if (!cellText(record['Delegate ID'])) return;
+    const regId = cellText(record['Registration ID']);
+    counts[regId] = (counts[regId] || 0) + 1;
+  });
+  registrations.forEach(function (registration) {
+    const regId = cellText(registration['Registration ID']);
+    const count = counts[regId] || 0;
+    if (regId && Number(registration['Delegates']) !== count) {
+      regSheet.getRange(registration._row, column).setValue(count);
+    }
+  });
+}
+
+function syncLog(changedBy) {
+  const regSheet = getSheet(CONFIG.REGISTRATIONS);
+  const registrations = readRecords(regSheet);
+  const schools = {};
+  registrations.forEach(function (registration) {
+    schools[cellText(registration['Registration ID'])] = cellText(registration['School']);
+  });
+  const sheet = getSheet(CONFIG.DELEGATES);
+  const logSheet = getSheet(CONFIG.LOG);
+  const records = readRecords(sheet);
+  const logRecords = readRecords(logSheet);
+  assignMissingIds(sheet, records, Object.keys(schools).filter(Boolean), logRecords);
+
+  const now = new Date();
+  const registrationLog = diffLog(
+    registrations,
+    lastLogged(logRecords, 'REGISTRATIONS', 'Registration ID'),
+    'Registration ID',
+    registrationValues,
+    function (action, record, changed) {
+      return registrationLogRecord(now, action, record, changed, changedBy);
+    }
+  );
+  const delegateLog = diffLog(
+    records,
+    lastLogged(logRecords, 'DELEGATES', 'Delegate ID'),
+    'Delegate ID',
+    delegateValues,
+    function (action, record, changed) {
+      const regId = cellText(record['Registration ID']);
+      const school = schools[regId] || cellText(record['School']);
+      return logRecord(now, action, cellText(record['Delegate ID']), regId, school, delegateFromRecord(record), changed, changedBy, record);
+    }
+  );
+
+  const changes = registrationLog.concat(delegateLog);
+  appendRecords(logSheet, changes);
+  updateDelegateCounts(regSheet, registrations, records);
+  const summary = changes
+    .map(function (change) {
+      return [change['Tab'], change['Action'], change['Delegate ID'] || change['Registration ID'], change['Changed Fields']].join(' ');
+    })
+    .join('; ')
+    .replace(/'/g, '');
+  console.log(
+    'Checked ' + regSheet.getName() + ' and ' + sheet.getName() + ' against ' + logSheet.getName() + ': ' +
+      (summary || 'no changes')
+  );
+  return { registrations: registrations, delegates: records, log: logRecords };
+}
+
+function logSheetEdits(e) {
+  if (e && e.changeType === 'FORMAT') return;
+  const email = e && e.user && typeof e.user.getEmail === 'function' ? e.user.getEmail() : '';
+  withLock(function () {
+    syncLog(email ? 'sheet edit: ' + email : 'sheet edit');
+  }, true);
+}
+
+function installEditLogging() {
+  withLock(function () {
+    syncLog('sheet edit (before logging)');
+  });
+  ScriptApp.getProjectTriggers().forEach(function (trigger) {
+    if (trigger.getHandlerFunction() === 'logSheetEdits') ScriptApp.deleteTrigger(trigger);
+  });
+  ScriptApp.newTrigger('logSheetEdits').forSpreadsheet(CONFIG.SPREADSHEET_ID).onChange().create();
+  ScriptApp.newTrigger('logSheetEdits').timeBased().everyMinutes(10).create();
 }
 
 function updateDelegates(data) {
@@ -760,8 +978,9 @@ function updateDelegates(data) {
   }
 
   return withLock(function () {
+    const synced = syncLog('sheet edit');
     const regSheet = getSheet(CONFIG.REGISTRATIONS);
-    const registration = readRecords(regSheet).find(function (record) {
+    const registration = synced.registrations.find(function (record) {
       return (
         cellText(record['Registration ID']) === regId &&
         normalizeEmail(record['Advisor Email']) === email
@@ -775,7 +994,7 @@ function updateDelegates(data) {
       return cellText(record['Registration ID']) === regId;
     };
     const delegateSheet = getSheet(CONFIG.DELEGATES);
-    const delegateRecords = readRecords(delegateSheet);
+    const delegateRecords = synced.delegates;
     const current = delegateRecords.filter(sameRegistration);
     if (fingerprint(current.map(delegateWithId)) !== version) {
       return { success: true, status: 'stale' };
@@ -803,7 +1022,7 @@ function updateDelegates(data) {
           regId,
           current.map(delegateIdOf),
           Object.keys(kept),
-          loggedNumbers(getSheet(CONFIG.DELEGATE_LOG), regId)
+          loggedNumbers(synced.log, regId)
         )
       : null;
 
@@ -868,7 +1087,7 @@ function updateDelegates(data) {
       return result;
     }
 
-    appendRecords(getSheet(CONFIG.DELEGATE_LOG), log);
+    appendRecords(getSheet(CONFIG.LOG), log);
     writeDelegateFields(delegateSheet, modified);
     if (
       modified.some(function (change) {

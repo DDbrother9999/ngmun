@@ -14,7 +14,8 @@ import DelegateFields, {
   type DelegateDraft,
 } from "./DelegateFields";
 import DelegateTable from "./DelegateTable";
-import { primaryButton, secondaryButton } from "./ui";
+import { cn } from "@/lib/utils";
+import { SummarySection, primaryButton, secondaryButton, textLink } from "./ui";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
@@ -178,52 +179,63 @@ export default function DelegateRoster({
   if (draft) {
     const busy = saving || refreshing;
     return (
-      <form ref={formRef} onSubmit={save} noValidate className="mt-8 space-y-6">
-        <h3 id={ids.heading} tabIndex={-1} className="text-lg font-bold text-black outline-none">
-          Edit delegates
-        </h3>
-        <DelegateFields
-          delegates={draft}
-          errors={errors}
-          idPrefix={idPrefix}
-          onChange={setDelegate}
-          onAdd={addDelegate}
-          onRemove={removeDelegate}
-        />
-        {formError && (
-          <p role="alert" className="text-sm text-red-600">
-            {formError}
-          </p>
-        )}
-        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-          <button type="button" onClick={stopEditing} disabled={busy} className={secondaryButton}>
-            Cancel
-          </button>
-          <button type="submit" disabled={busy} className={primaryButton}>
-            {busy ? "Saving..." : "Save changes"}
-          </button>
-        </div>
+      <form ref={formRef} onSubmit={save} noValidate>
+        <SummarySection title="Edit delegates" headingId={ids.heading}>
+          <div className="space-y-6">
+            <DelegateFields
+              delegates={draft}
+              errors={errors}
+              idPrefix={idPrefix}
+              onChange={setDelegate}
+              onAdd={addDelegate}
+              onRemove={removeDelegate}
+            />
+            {formError && (
+              <p role="alert" className="text-sm text-red-600">
+                {formError}
+              </p>
+            )}
+            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button type="button" onClick={stopEditing} disabled={busy} className={secondaryButton}>
+                Cancel
+              </button>
+              <button type="submit" disabled={busy} className={primaryButton}>
+                {busy ? "Saving..." : "Save changes"}
+              </button>
+            </div>
+          </div>
+        </SummarySection>
       </form>
     );
   }
 
   return (
-    <>
-      {delegates.length > 0 && (
-        <div className="mt-8">
-          <DelegateTable delegates={delegates} />
-        </div>
+    <SummarySection
+      title={`Delegates (${delegates.length})`}
+      action={
+        canEdit && (
+          <div className="flex items-baseline gap-4">
+            <p role="status" className="text-sm text-gray-600">
+              {saved ? "Changes saved." : ""}
+            </p>
+            <button
+              type="button"
+              id={ids.edit}
+              onClick={startEditing}
+              aria-label="Edit delegates"
+              className={cn(textLink, "text-sm")}
+            >
+              {delegates.length ? "Edit" : "Add"}
+            </button>
+          </div>
+        )
+      }
+    >
+      {delegates.length > 0 ? (
+        <DelegateTable delegates={delegates} />
+      ) : (
+        <p className="text-sm text-gray-600">No delegates yet.</p>
       )}
-      {canEdit && (
-        <div className="mt-6 flex flex-wrap items-center gap-4">
-          <button type="button" id={ids.edit} onClick={startEditing} className={secondaryButton}>
-            Edit delegates
-          </button>
-          <p role="status" className="text-sm text-gray-600">
-            {saved ? "Changes saved." : ""}
-          </p>
-        </div>
-      )}
-    </>
+    </SummarySection>
   );
 }

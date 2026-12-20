@@ -7,6 +7,7 @@ interface StaffMember {
 }
 
 interface CommitteeStaff {
+    id: string;
     name: string;
     chairs: StaffMember[];
 }
@@ -70,6 +71,7 @@ const leadershipTeam: StaffMember[] = [
 
 const committees: CommitteeStaff[] = [
     {
+        id: "sochum",
         name: "SOCHUM: Protecting Indigenous Land Defenders and Environmental Refugees",
         chairs: [
             {
@@ -89,6 +91,7 @@ const committees: CommitteeStaff[] = [
         ]
     },
     {
+        id: "ecofin",
         name: "ECOFIN: Deep Sea Mining and the Future of the Ocean",
         chairs: [
             {
@@ -108,6 +111,7 @@ const committees: CommitteeStaff[] = [
         ]
     },
     {
+        id: "disec",
         name: "DISEC: The Sudan Crisis",
         chairs: [
             {
@@ -127,6 +131,7 @@ const committees: CommitteeStaff[] = [
         ]
     },
     {
+        id: "arendelle-succession-crisis",
         name: "Frozen: Arendelle Succession Crisis",
         chairs: [
             {
@@ -146,6 +151,7 @@ const committees: CommitteeStaff[] = [
         ]
     },
     {
+        id: "house-of-odysseus",
         name: "House of Odysseus and Suitors",
         chairs: [
             {
@@ -165,6 +171,7 @@ const committees: CommitteeStaff[] = [
         ]
     },
     {
+        id: "ministry-of-magic",
         name: "Harry Potter and The Ministry of Magic",
         chairs: [
             {

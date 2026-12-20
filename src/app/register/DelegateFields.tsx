@@ -158,7 +158,7 @@ export function PronounsField({
           aria-label={otherLabel}
           className={inputClass}
           maxLength={PRONOUNS_OTHER_MAX}
-          placeholder="ze/zir"
+          placeholder="they/them"
           value={other}
           onChange={(event) => onOtherChange(event.target.value)}
         />

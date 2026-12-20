@@ -24,7 +24,6 @@ export interface Reservation {
   advisorPronouns: string;
   advisorEmail: string;
   advisorPhone: string;
-  seats: number;
   delegates: Delegate[];
   version: string;
 }
@@ -157,7 +156,15 @@ function randomCode() {
   ).join("");
 }
 
-const delegateNumber = (n: number) => String(n).padStart(2, "0");
+function delegateIdMaker(schoolCode: string, taken: Set<string>) {
+  return () => {
+    let n = 1;
+    while (taken.has(`${schoolCode}-${String(n).padStart(2, "0")}`)) n += 1;
+    const id = `${schoolCode}-${String(n).padStart(2, "0")}`;
+    taken.add(id);
+    return id;
+  };
+}
 
 function normalizeSchool(name: string) {
   return name.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -175,6 +182,7 @@ const mockStore: RegistrationStore = {
     const schoolCode = randomCode();
     const regId = `${REGISTRATION.idPrefix}-${schoolCode}`;
     const { advisorPronounsOther, ...rest } = input;
+    const newId = delegateIdMaker(schoolCode, new Set());
     mockRows.push({
       ...rest,
       advisorName: joinName(input.advisorFirstName, input.advisorLastName),
@@ -182,11 +190,10 @@ const mockStore: RegistrationStore = {
       schoolAddress: formatAddress(input),
       regId,
       createdAt: new Date().toISOString(),
-      seats: input.delegates.length,
       version: "1",
-      delegates: input.delegates.map((delegate, index) => ({
+      delegates: input.delegates.map((delegate) => ({
         ...delegate,
-        id: `${schoolCode}-${delegateNumber(index)}`,
+        id: newId(),
         committee: "",
         position: "",
       })),
@@ -209,15 +216,7 @@ const mockStore: RegistrationStore = {
       return { status: "stale" };
     }
 
-    const schoolCode = regId.split("-").pop();
-    const taken = new Set(ids);
-    const newId = () => {
-      let n = 0;
-      while (taken.has(`${schoolCode}-${delegateNumber(n)}`)) n += 1;
-      const id = `${schoolCode}-${delegateNumber(n)}`;
-      taken.add(id);
-      return id;
-    };
+    const newId = delegateIdMaker(regId.slice(regId.lastIndexOf("-") + 1), new Set(ids));
     row.delegates = delegates.map((delegate) => {
       const existing = current.get(delegate.id);
       return {
@@ -228,7 +227,6 @@ const mockStore: RegistrationStore = {
         id: delegate.id || newId(),
       };
     });
-    row.seats = row.delegates.length;
     row.version = String(Number(row.version) + 1);
     return { status: "updated", delegates: structuredClone(row.delegates), version: row.version };
   },

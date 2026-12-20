@@ -18,8 +18,7 @@ export const CONFERENCE = {
   email: "ngmun@nobles.edu",
 } as const;
 
-// Backed by scripts/apps-script/Code.gs. Set to "" to fall back to a mailto: link.
-export const EMAIL_SIGNUP_ENDPOINT =
-  "https://script.google.com/macros/s/AKfycbznWjOQYRdx7l4U7SIUAS8fLB7gu7roQp81lx9Pqy2shiAYI41zynyUO5gsZGrNi-zFnA/exec";
+// APPS_SCRIPT_URL from .env. Without it, signup falls back to a mailto: link.
+export const EMAIL_SIGNUP_ENDPOINT = process.env.NEXT_PUBLIC_APPS_SCRIPT_URL || "";
 
 export const EMAIL_SIGNUP_FORM_TYPE = "email_signup";
