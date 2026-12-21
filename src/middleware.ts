@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { FEATURES } from "@/config/features";
 
-const HOME = process.env.NEXT_PUBLIC_BASE_PATH || "/";
+const HOME = "/ngmun";
 
 const GATED_ROUTES: Array<{ pattern: RegExp; enabled: boolean }> = [
   { pattern: /^\/info(\/|$)/, enabled: FEATURES.SHOW_EVENT_INFO },

@@ -2,11 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import COMMITTEES, { Chair, Committee } from "@/StaffData/Committees";
 import { committees as staffCommittees } from "@/StaffData/Staff";
-import { FEATURES } from "@/config/features";
 import { BIO_PLACEHOLDER } from "@/lib/placeholders";
-import { redirect } from "next/navigation";
-
-const basePath = "/ngmun";
+import Portrait from "@/components/Portrait";
 
 const CHAIR_PROFILES = new Map(
   staffCommittees.flatMap((c) => c.chairs).map((chair) => [chair.name, chair])
@@ -47,21 +44,7 @@ function withEmailLinks(text: string) {
 }
 
 function ChairPhoto({ chair, sizes }: { chair: Chair; sizes: string }) {
-  const image = CHAIR_PROFILES.get(chair.name)?.image ?? "";
-
-  return (
-    <div className="relative aspect-[4/5] w-full overflow-hidden border border-gray-200 bg-gray-50">
-      {image !== "" && (
-        <Image
-          src={`${basePath}${image}`}
-          alt={chair.name}
-          fill
-          sizes={sizes}
-          className="object-cover"
-        />
-      )}
-    </div>
-  );
+  return <Portrait src={CHAIR_PROFILES.get(chair.name)?.image ?? ""} alt={chair.name} sizes={sizes} />;
 }
 
 function Letter({ committee }: { committee: Committee }) {
@@ -144,10 +127,6 @@ export default function CommitteeDetailPage({
 }: {
   params: CommitteeDetailParams;
 }) {
-  if (!FEATURES.SHOW_COMMITTEES) {
-    redirect("/");
-  }
-
   const index = COMMITTEES.findIndex((c) => c.id === params.id);
   const committee = COMMITTEES[index];
 
@@ -160,7 +139,7 @@ export default function CommitteeDetailPage({
       <div className="relative flex h-[60vh] w-full items-center justify-center overflow-hidden">
         <div className="absolute inset-0">
           <Image
-            src={`${basePath}/${committee.image}`}
+            src={committee.image}
             alt=""
             fill
             className="object-cover"
@@ -190,9 +169,9 @@ export default function CommitteeDetailPage({
 
       <div className="mx-auto max-w-4xl px-6 pt-16">
         <div className="flex justify-center">
-          {committee.backgroundGuideUrl ? (
+          {committee.guide ? (
             <a
-              href={committee.backgroundGuideUrl}
+              href={`/bg/${committee.guide}`}
               target="_blank"
               rel="noopener noreferrer"
               className="border-2 border-black px-10 py-4 text-sm font-semibold uppercase tracking-[0.2em] text-black transition-colors hover:bg-black hover:text-white"

@@ -49,8 +49,6 @@ import {
   textLink,
 } from "./ui";
 
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
-
 interface Draft {
   advisorFirstName: string;
   advisorLastName: string;
@@ -333,7 +331,7 @@ export default function RegistrationForm({
 
     setSubmitting(true);
     try {
-      const response = await fetch(`${basePath}/api/register`, {
+      const response = await fetch("/api/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...parsed.data, website }),

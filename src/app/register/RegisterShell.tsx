@@ -2,8 +2,6 @@ import Image from "next/image";
 import { CONFERENCE } from "@/config/features";
 import { textLink } from "./ui";
 
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
-
 export default function RegisterShell({
   title,
   subtitle,
@@ -20,7 +18,7 @@ export default function RegisterShell({
         <div className="absolute inset-0 z-20 bg-black/30" />
         <div className="absolute inset-0">
           <Image
-            src={`${basePath}/registrationBg.jpg`}
+            src="/registrationBg.jpg"
             alt=""
             fill
             priority

@@ -1,4 +1,4 @@
-import { joinName, pronounsLabel } from "@/lib/registration/schema";
+import { findCommittee, joinName, pronounsLabel } from "@/lib/registration/schema";
 import type { DelegateDraft } from "./DelegateFields";
 
 type DelegateRow = DelegateDraft & { committee?: string; position?: string };
@@ -46,8 +46,8 @@ export default function DelegateTable({ delegates }: { delegates: DelegateRow[] 
                 )}
               </td>
               <td className={cellClass}>{delegate.grade || "—"}</td>
-              <td className={cellClass}>{delegate.pref1 || "—"}</td>
-              <td className={cellClass}>{delegate.pref2 || "—"}</td>
+              <td className={cellClass}>{findCommittee(delegate.pref1)?.committeeName || "—"}</td>
+              <td className={cellClass}>{findCommittee(delegate.pref2)?.committeeName || "—"}</td>
               <td className={cellClass}>{delegate.experience || "—"}</td>
               <td className={cellClass}>{dietaryLabel(delegate)}</td>
               {showAssignments && (

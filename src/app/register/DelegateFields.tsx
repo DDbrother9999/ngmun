@@ -11,6 +11,7 @@ import {
   PRONOUNS,
   PRONOUNS_OTHER,
   PRONOUNS_OTHER_MAX,
+  committeeLabel,
   splitName,
   type FieldErrors,
 } from "@/lib/registration/schema";
@@ -30,8 +31,10 @@ export interface DelegateDraft {
   dietaryNotes: string;
 }
 
-const GENERAL_ASSEMBLY = COMMITTEES.filter((committee) => committee.type === "General Assembly");
-const CRISIS = COMMITTEES.filter((committee) => committee.type === "Crisis");
+const COMMITTEE_GROUPS = (["General Assembly", "Crisis"] as const).map((type) => ({
+  type,
+  committees: COMMITTEES.filter((committee) => committee.type === type),
+}));
 
 export const emptyDelegate = (): DelegateDraft => ({
   firstName: "",
@@ -301,20 +304,15 @@ export default function DelegateFields({
                           onChange={(event) => onChange(index, pref, event.target.value)}
                         >
                           <option value="">No preference</option>
-                          <optgroup label="General Assembly">
-                            {GENERAL_ASSEMBLY.map((committee) => (
-                              <option key={committee.id} value={committee.committeeName}>
-                                {committee.committeeName}
-                              </option>
-                            ))}
-                          </optgroup>
-                          <optgroup label="Crisis">
-                            {CRISIS.map((committee) => (
-                              <option key={committee.id} value={committee.committeeName}>
-                                {committee.committeeName}
-                              </option>
-                            ))}
-                          </optgroup>
+                          {COMMITTEE_GROUPS.map(({ type, committees }) => (
+                            <optgroup key={type} label={type}>
+                              {committees.map((committee) => (
+                                <option key={committee.id} value={committee.code}>
+                                  {committeeLabel(committee)}
+                                </option>
+                              ))}
+                            </optgroup>
+                          ))}
                         </SelectInput>
                       </Field>
                     ))}

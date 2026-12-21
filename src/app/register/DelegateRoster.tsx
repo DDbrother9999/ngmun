@@ -17,8 +17,6 @@ import DelegateTable from "./DelegateTable";
 import { cn } from "@/lib/utils";
 import { SummarySection, primaryButton, secondaryButton, textLink } from "./ui";
 
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
-
 type RosterDraft = DelegateDraft & { id: string };
 
 const SHOWN_ERROR = new RegExp(`^delegates(\\.\\d+\\.(${Object.keys(emptyDelegate()).join("|")}))?$`);
@@ -135,7 +133,7 @@ export default function DelegateRoster({
 
     setSaving(true);
     try {
-      const response = await fetch(`${basePath}/api/register/delegates`, {
+      const response = await fetch("/api/register/delegates", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(parsed.data),

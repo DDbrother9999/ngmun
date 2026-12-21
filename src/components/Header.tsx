@@ -9,12 +9,6 @@ import { usePathname } from "next/navigation";
 import SidebarDrawer from "./SidebarDrawer";
 import { FEATURES } from "@/config/features";
 import { useRegistrationOpen } from "./RegistrationStatus";
-//import getConfig from "next/config";
-
-//const { publicRuntimeConfig } = getConfig();
-//const basePath = publicRuntimeConfig?.basePath || "";
-const basePath = '/ngmun';
-
 export default function Navbar() {
   const pathname = usePathname();
   const registrationOpen = useRegistrationOpen();
@@ -35,8 +29,7 @@ export default function Navbar() {
   }, []);
 
   const navItems = [
-    { name: "Home", href: "/", enabled: true },
-    { name: "Register", href: "/register", enabled: registrationOpen },
+    { name: "Home", href: "/ngmun", enabled: true },
     { name: "Event Information", href: "/info", enabled: FEATURES.SHOW_EVENT_INFO },
     { name: "Committees", href: "/committees", enabled: FEATURES.SHOW_COMMITTEES },
     { name: "Staff", href: "/staff", enabled: FEATURES.SHOW_STAFF },
@@ -52,10 +45,10 @@ export default function Navbar() {
                 scrolled ? "md:bg-white/30 md:backdrop-blur-md md:px-6" : ""
               }`}
             >
-              <Link href="/" className="flex gap-2 h-full items-center">
+              <Link href="/ngmun" className="flex gap-2 h-full items-center">
                 <Image
                   unoptimized
-                  src={`${basePath}/debateMUN.png`}
+                  src="/debateMUN.png"
                   alt="Logo"
                   width={40}
                   height={40}
@@ -64,41 +57,56 @@ export default function Navbar() {
                 />
               </Link>
 
-              {/* Desktop Navigation */}
-              <div className="hidden md:flex items-center gap-4 lg:gap-8">
-                {navItems.map((item) => (
-                  <Link
-                    key={item.name}
-                    href={item.href}
-                    className={`relative pb-1 transition-colors duration-300 ${
-                      scrolled ? "text-gray-800" : "text-primary-foreground"
-                    } hover:opacity-80 text-sm`}
-                  >
-                    {item.name}
-                    {pathname === item.href && (
-                      <span
-                        className={`absolute bottom-0 left-0 w-full h-0.5 ${
-                          scrolled ? "bg-gray-800" : "bg-primary"
-                        }`}
-                      ></span>
-                    )}
-                  </Link>
-                ))}
-              </div>
+              <div className="flex items-center gap-2 md:gap-6 lg:gap-8">
+                {/* Desktop Navigation */}
+                <div className="hidden md:flex items-center gap-4 lg:gap-8">
+                  {navItems.map((item) => (
+                    <Link
+                      key={item.name}
+                      href={item.href}
+                      className={`relative pb-1 transition-colors duration-300 ${
+                        scrolled ? "text-gray-800" : "text-primary-foreground"
+                      } hover:opacity-80 text-sm`}
+                    >
+                      {item.name}
+                      {pathname === item.href && (
+                        <span
+                          className={`absolute bottom-0 left-0 w-full h-0.5 ${
+                            scrolled ? "bg-gray-800" : "bg-primary"
+                          }`}
+                        ></span>
+                      )}
+                    </Link>
+                  ))}
+                </div>
 
-              {/* Mobile Menu Button */}
-              <Button
-                variant="ghost"
-                className="md:hidden"
-                size="icon"
-                onClick={() => setIsSidebarOpen(true)}
-              >
-                <Menu
-                  className={`h-6 w-6 ${
-                    scrolled ? "text-black" : "text-white"
-                  }`}
-                />
-              </Button>
+                {registrationOpen && (
+                  <Link
+                    href="/register"
+                    className={`rounded-full px-4 py-1.5 text-sm font-semibold shadow-sm transition-colors duration-300 ${
+                      pathname === "/register"
+                        ? "bg-white text-[#4A90E2] ring-2 ring-[#4A90E2]"
+                        : "bg-[#4A90E2] text-white hover:bg-[#357ABD]"
+                    }`}
+                  >
+                    Register
+                  </Link>
+                )}
+
+                {/* Mobile Menu Button */}
+                <Button
+                  variant="ghost"
+                  className="md:hidden"
+                  size="icon"
+                  onClick={() => setIsSidebarOpen(true)}
+                >
+                  <Menu
+                    className={`h-6 w-6 ${
+                      scrolled ? "text-black" : "text-white"
+                    }`}
+                  />
+                </Button>
+              </div>
             </div>
           </div>
         </div>

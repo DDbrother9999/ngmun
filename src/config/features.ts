@@ -2,10 +2,10 @@
 export const FEATURES = {
   SAVE_THE_DATE: true,
   SHOW_EVENT_INFO: true,
-  SHOW_EVENT_INFO_CARD: false,
+  SHOW_EVENT_INFO_CARD: true,
   SHOW_COMMITTEES: true,
   SHOW_STAFF: true,
-  SHOW_SECRETARIAT_LETTER: false,
+  SHOW_SECRETARIAT_LETTER: true,
   EMAIL_SIGNUP: true,
 } as const;
 

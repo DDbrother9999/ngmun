@@ -6,15 +6,6 @@ import { AnimateOnScroll } from "@/lib/ScrollUtils";
 import { CONFERENCE } from "@/config/features";
 import { BIO_PLACEHOLDER } from "@/lib/placeholders";
 
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
-
-function getImageSrc(image: string): string {
-    if (image.startsWith("http")) {
-        return image;
-    }
-    return `${basePath}${image}`;
-}
-
 function StaffMemberCard({
     member,
     showBioPlaceholder = true,
@@ -36,7 +27,7 @@ function StaffMemberCard({
                 {hasImage && (
                     <div className="relative h-full w-full">
                         <Image
-                            src={getImageSrc(member.image)}
+                            src={member.image}
                             alt={member.name}
                             fill
                             sizes="(min-width: 640px) 160px, 128px"
@@ -76,7 +67,7 @@ export default function StaffContent() {
 
                 <div className="absolute inset-0">
                     <Image
-                        src={`${basePath}/staffBg.jpg`}
+                        src="/staffBg.jpg"
                         alt=""
                         fill
                         className="object-cover"

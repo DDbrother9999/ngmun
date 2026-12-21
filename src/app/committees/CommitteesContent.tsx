@@ -6,8 +6,6 @@ import { AnimateOnScroll } from "@/lib/ScrollUtils";
 import COMMITTEES, { Committee } from "@/StaffData/Committees";
 import { CONFERENCE } from "@/config/features";
 
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
-
 const TINTS = [
     '#17324D',
     '#12514F',
@@ -30,7 +28,7 @@ function CommitteeTile({ committee, index }: { committee: Committee; index: numb
                 className="group relative block aspect-square overflow-hidden"
             >
                 <Image
-                    src={`${basePath}/${committee.image}`}
+                    src={committee.image}
                     alt=""
                     fill
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
@@ -69,7 +67,7 @@ export default function CommitteesContent() {
 
                 <div className="absolute inset-0">
                     <Image
-                        src={`${basePath}/committeesBg.jpg`}
+                        src="/committeesBg.jpg"
                         alt=""
                         fill
                         className="object-cover"

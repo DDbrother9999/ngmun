@@ -5,10 +5,8 @@ import { AnimateOnScroll } from "@/lib/ScrollUtils";
 import Link from "next/link";
 import { Clock, Mail, MapPin, DollarSign, Calendar } from "lucide-react";
 import Image from "next/image";
-import { CONFERENCE, FEATURES } from "@/config/features";
+import { CONFERENCE } from "@/config/features";
 import { useRegistrationOpen } from "@/components/RegistrationStatus";
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
-
 export default function EventInfoContent() {
   const registrationOpen = useRegistrationOpen();
   return (
@@ -20,7 +18,7 @@ export default function EventInfoContent() {
 
         <div className="absolute inset-0">
           <Image
-            src={`${basePath}/infoBg.jpg`}
+            src="/infoBg.jpg"
             alt="Registration Background"
             layout="fill"
             objectFit="cover"
@@ -44,50 +42,6 @@ export default function EventInfoContent() {
       <div className="relative z-40 pt-12 pb-8 px-4 md:px-0 max-w-3xl">
         {/* Main content card */}
         <div className="bg-white shadow-lg rounded-3xl p-8 mb-8">
-          {FEATURES.SHOW_SECRETARIAT_LETTER && (
-            <AnimateOnScroll>
-              <div className="mb-12 p-6 bg-gray-50 rounded-xl">
-                <h2 className="text-2xl font-bold mb-4 text-black">
-                  Letter from the Secretariat
-                </h2>
-                <div className="text-gray-600 space-y-4">
-                  <p>Dear Delegates and Advisors,</p>
-                  <p>
-                    It is with great pleasure that we welcome you all to the eighth annual Noble and Greenough Model United Nations conference.
-                    This conference will take place on Sunday, May 3, 2026.
-                  </p>
-                  <p>
-                    Our names are Benjamin Gelber and Alexander Yoon, and we’re both seniors at Nobles.
-                    We are thrilled to be serving as your co-secretaries general for this upcoming conference.
-                    We both started our involvement with Model United Nations during our freshman years in high school.
-                    After serving as the co-secretaries general for last year’s conference, we’re excited to take what we’ve learned to host another successful conference.
-                  </p>
-                  <p>
-                    Our hope is that this conference can teach delegates the skills they need to better prepare them for their roles as future leaders of our society.
-                    Students will deploy their skills in a realistic environment that addresses some of the most pressing real-world challenges today.
-                    Thus, our choice of committees aims to reflect a wide range of issues that require a multifaceted approach.
-                  </p>
-                  <p>
-                    We would like to thank you all for your attendance and engagement at this conference.
-                    NGMUN VIII relies on the active participation of bright delegates and advisors.
-                    If you have any questions, please don’t hesitate to contact us at ngmun@nobles.edu.
-                  </p>
-                  <p>
-                    Once again, we are excited to welcome you to NGMUN VIII!
-                    Until then, our secretariat will be hard at work preparing the best possible conference for all of you.
-                  </p>
-                  <p className="mt-4">
-                    Sincerely,
-                    <br />
-                    Alexander Yoon & Benjamin Gelber
-                    <br />
-                    Co-Secretaries General, NGMUN VIII
-                  </p>
-                </div>
-              </div>
-            </AnimateOnScroll>
-          )}
-
           {/* Key Information Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
             {/* Location Card */}

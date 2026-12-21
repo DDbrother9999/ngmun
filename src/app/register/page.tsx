@@ -53,7 +53,7 @@ function OpensSoon() {
           </div>
         )}
       </Panel>
-      <Link href="/" className={`${secondaryButton} mt-8`}>
+      <Link href="/ngmun" className={`${secondaryButton} mt-8`}>
         Back to the homepage
       </Link>
     </RegisterShell>

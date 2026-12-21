@@ -207,5 +207,7 @@ const facultyAdvisors: StaffMember[] = [
     }
 ];
 
-export {leadershipTeam, committees, facultyAdvisors};
+const secretariesGeneral = leadershipTeam.filter((member) => member.role === "Secretary General");
+
+export {leadershipTeam, secretariesGeneral, committees, facultyAdvisors};
 export type { StaffMember, CommitteeStaff };

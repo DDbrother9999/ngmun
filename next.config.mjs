@@ -1,22 +1,23 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-    basePath: '/ngmun',
-
     images: {
       unoptimized: true,
       domains: ['res.cloudinary.com']
     },
     env: {
-        NEXT_PUBLIC_BASE_PATH: '/ngmun',
         NEXT_PUBLIC_APPS_SCRIPT_URL: process.env.APPS_SCRIPT_URL || '',
     },
-    publicRuntimeConfig: {
-        basePath: '/ngmun',
-      },
 
     async redirects() {
       return [
-        { source: '/', destination: '/ngmun', basePath: false, permanent: false },
+        { source: '/', destination: '/ngmun', permanent: false },
+        { source: '/ngmun/:path+', destination: '/:path+', permanent: true },
+      ];
+    },
+
+    async rewrites() {
+      return [
+        { source: '/bg/:guide', destination: '/bg/:guide.pdf' },
       ];
     },
   };

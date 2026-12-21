@@ -1,5 +1,5 @@
 import { z } from "zod";
-import COMMITTEES from "@/StaffData/Committees";
+import COMMITTEES, { type Committee } from "@/StaffData/Committees";
 import { REGISTRATION } from "@/config/registration";
 
 export const GRADES = ["9", "10", "11", "12"] as const;
@@ -15,7 +15,17 @@ export const DIETARY_OPTIONS = [
   "Allergy or other",
 ] as const;
 export const DIETARY_NEEDS_NOTES = "Allergy or other";
-export const COMMITTEE_CHOICES = COMMITTEES.map((committee) => committee.committeeName);
+export const COMMITTEE_CHOICES = COMMITTEES.map((committee) => committee.code);
+
+export function findCommittee(code: string) {
+  return COMMITTEES.find((committee) => committee.code === code);
+}
+
+export function committeeLabel(committee: Committee) {
+  return committee.type === "General Assembly"
+    ? `${committee.committeeName}: ${committee.title}`
+    : committee.title;
+}
 
 export function splitName(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);

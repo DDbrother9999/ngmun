@@ -15,8 +15,8 @@ Do this once, signed in as ngmun@nobles.edu, at console.cloud.google.com.
    unpublished app only lets listed test users in. Only email and profile are
    requested, so Google shouldn't require a review.
 3. **Clients → Create client → Web application**. Add these redirect URIs:
-   - `https://<your site>/ngmun/api/auth/callback/google`
-   - `http://localhost:3000/ngmun/api/auth/callback/google`
+   - `https://<your site>/api/auth/callback/google`
+   - `http://localhost:3000/api/auth/callback/google`
 4. Put the client ID and secret in `GOOGLE_CLIENT_ID` and
    `GOOGLE_CLIENT_SECRET` on the host.
 
@@ -49,11 +49,11 @@ Do this once, signed in as ngmun@nobles.edu, at console.cloud.google.com.
 | --- | --- |
 | `APPS_SCRIPT_URL` | The script deployment's `/exec` URL. Used for registration and the email signup; the signup reads it at build time, so a production build fails without it |
 | `APPS_SCRIPT_SECRET` | Same as the `SHARED_SECRET` script property |
-| `NEXTAUTH_URL` | `https://<your site>/ngmun/api/auth` (the path is required) |
+| `NEXTAUTH_URL` | `https://<your site>` |
 | `NEXTAUTH_SECRET` | `openssl rand -base64 32` |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | From the Google client above |
 
-For local development, set only `NEXTAUTH_URL=http://localhost:3000/ngmun/api/auth`
+For local development, set only `NEXTAUTH_URL=http://localhost:3000`
 in `.env.local`. Without Google keys you get a dev login that accepts any email,
 and without the Apps Script URL registrations are kept in memory.
 

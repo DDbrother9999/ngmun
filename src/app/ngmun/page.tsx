@@ -4,7 +4,7 @@ import {Button} from "@/components/ui/button";
 import Image from "next/image";
 import {
     ChevronRight,
-    ArrowRight, MoveDown,
+    ArrowRight, MoveDown, CalendarDays,
 
 } from "lucide-react";
 import {useEffect, useState} from "react";
@@ -12,13 +12,9 @@ import Link from "next/link";
 import {useScrollAnimation, AnimateOnScroll} from "@/lib/ScrollUtils";
 import {CONFERENCE, FEATURES} from "@/config/features";
 import NotifySignup from "@/components/NotifySignup";
+import SecretariatLetter from "@/components/SecretariatLetter";
 import {useRegistrationOpen} from "@/components/RegistrationStatus";
-import {leadershipTeam} from "@/StaffData/Staff";
-//import getConfig from "next/config";
-
-//const { publicRuntimeConfig } = getConfig();
-//const basePath = publicRuntimeConfig?.basePath || "";
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
+import {secretariesGeneral} from "@/StaffData/Staff";
 
 function InfoCard({
                       href,
@@ -77,7 +73,7 @@ export default function Home() {
                 >
                     <div className="relative w-full h-full">
                         <Image
-                            src={`${basePath}/background.jpeg`}
+                            src="/background.jpeg"
                             alt="Background"
                             layout="fill"
                             objectFit="cover"
@@ -86,7 +82,7 @@ export default function Home() {
                             className="hidden sm:block"
                         />
                         <Image
-                            src={`${basePath}/backgroundTall.jpg`}
+                            src="/backgroundTall.jpg"
                             alt="Background"
                             layout="fill"
                             objectFit="cover"
@@ -160,8 +156,25 @@ export default function Home() {
                         </div>
                     </AnimateOnScroll>
 
+                    {FEATURES.SHOW_SECRETARIAT_LETTER && (
+                        <AnimateOnScroll>
+                            <div className="mb-12 border-t border-gray-200 pt-12 md:px-4">
+                                <SecretariatLetter/>
+                            </div>
+                        </AnimateOnScroll>
+                    )}
+
                     {/* Info Cards Section */}
                     {showAnyInfoCard && (
+                    <>
+                    <AnimateOnScroll>
+                        <div className="mb-8 border-t border-gray-200 pt-12 text-center">
+                            <h2 className="text-2xl md:text-3xl font-bold text-black">
+                                Explore {CONFERENCE.name}
+                            </h2>
+                        </div>
+                    </AnimateOnScroll>
+
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
                         {/* Event Information Card */}
                         {FEATURES.SHOW_EVENT_INFO_CARD && (
@@ -170,21 +183,7 @@ export default function Home() {
                                 href="/info"
                                 title="Event Information"
                                 description="Find out everything you need to know about the conference."
-                                icon={
-                                    <svg
-                                        className="w-6 h-6 text-white"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
-                                    >
-                                        <path
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            strokeWidth={2}
-                                            d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                                        />
-                                    </svg>
-                                }
+                                icon={<CalendarDays className="w-6 h-6 text-white"/>}
                             />
                         </AnimateOnScroll>
                         )}
@@ -241,11 +240,14 @@ export default function Home() {
                         </AnimateOnScroll>
                         )}
                     </div>
+                    </>
                     )}
 
                     {/* Team Section */}
                     {FEATURES.SHOW_STAFF ? (
                         <>
+                            {!FEATURES.SHOW_SECRETARIAT_LETTER && (
+                            <>
                             <AnimateOnScroll>
                                 <div className="text-center mb-8">
                                     <h2 className="text-2xl md:text-3xl font-bold text-black mb-3">
@@ -261,10 +263,7 @@ export default function Home() {
                             {/* Staff Profiles Section */}
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
                                 {/* Staff profile cards */}
-                                {leadershipTeam
-                                    .filter((member) =>
-                                        member.role.toLowerCase().includes("secretary general")
-                                    )
+                                {secretariesGeneral
                                     .map((profile, index) => (
                                         <AnimateOnScroll
                                             key={profile.name}
@@ -275,7 +274,7 @@ export default function Home() {
                                                     className="relative w-24 h-24 md:w-32 md:h-32 mx-auto overflow-hidden border border-gray-200 bg-gray-50">
                                                     {profile.image !== "" && (
                                                         <Image
-                                                            src={`${basePath}${profile.image}`}
+                                                            src={profile.image}
                                                             alt={profile.name}
                                                             fill
                                                             className="object-cover"
@@ -292,24 +291,20 @@ export default function Home() {
                                         </AnimateOnScroll>
                                     ))}
                             </div>
+                            </>
+                            )}
 
-                            {/* Meet More Team Members Section */}
-                            <div className="text-center pb-4">
-                                <h3 className="text-xl font-bold mb-3 text-black">
-                                    Meet the NGMUN Team
-                                </h3>
-                                <p className="text-gray-600 text-sm mb-4 max-w-xl mx-auto">
-                                    Our conference is made possible by a dedicated group of committee
-                                    chairs, staff members, and volunteers.
-                                </p>
-                                <Link href="/staff">
-                                    <Button
-                                        className="bg-white text-[#4A90E2] hover:bg-[#4A90E2] hover:text-white border-2 border-[#4A90E2] rounded-full px-4 py-1 text-sm inline-flex items-center gap-2 transition-colors duration-200">
-                                        Meet the Full Team
-                                        <ChevronRight className="w-4 h-4"/>
-                                    </Button>
-                                </Link>
-                            </div>
+                            {registrationOpen && (
+                                <div className="text-center pb-4">
+                                    <Link href="/register">
+                                        <Button
+                                            className="bg-white text-[#4A90E2] hover:bg-[#4A90E2] hover:text-white border-2 border-[#4A90E2] rounded-full px-4 py-1 text-sm inline-flex items-center gap-2 transition-colors duration-200">
+                                            Register Now
+                                            <ChevronRight className="w-4 h-4"/>
+                                        </Button>
+                                    </Link>
+                                </div>
+                            )}
                         </>
                     ) : (
                         <AnimateOnScroll>
