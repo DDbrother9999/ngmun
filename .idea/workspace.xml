@@ -5,31 +5,7 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="18de2ee7-0871-4ab4-8d79-70fa87d751b7" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/.env.example" beforeDir="false" afterPath="$PROJECT_DIR$/.env.example" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/next.config.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/next.config.mjs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/scripts/apps-script/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/apps-script/README.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/StaffData/Committees.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/StaffData/Committees.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/committees/CommitteesContent.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/committees/CommitteesContent.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/committees/[id]/page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/committees/[id]/page.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/committees/page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/committees/page.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/info/EventInfoContent.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/info/EventInfoContent.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/info/page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/info/page.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/not-found.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/not-found.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/page.tsx" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/register/DelegateFields.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/register/DelegateFields.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/register/DelegateRoster.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/register/DelegateRoster.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/register/DelegateTable.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/register/DelegateTable.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/register/RegisterShell.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/register/RegisterShell.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/register/RegistrationForm.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/register/RegistrationForm.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/register/page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/register/page.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/staff/StaffContent.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/staff/StaffContent.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/staff/page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/staff/page.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/components/AuthProvider.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/AuthProvider.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/components/Header.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/Header.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/config/features.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/config/features.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/lib/registration/schema.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/lib/registration/schema.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/middleware.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/middleware.ts" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -65,23 +41,23 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.058692770807517" />
-      <entry key="MS500" value="2.968704940961969" />
-      <entry key="S2" value="5.484968410038742" />
-      <entry key="S5" value="6.335213268577409" />
-      <entry key="S10" value="6.6568874663224875" />
-      <entry key="S30" value="6.8831541484611165" />
-      <entry key="S60" value="6.9412618037282465" />
-      <entry key="M2" value="6.973457004286899" />
-      <entry key="M5" value="8.276975346036995" />
-      <entry key="M10" value="16.825024481701348" />
-      <entry key="M15" value="26.349097233446475" />
-      <entry key="M30" value="45.23423390828072" />
-      <entry key="H1" value="65.34057666338217" />
-      <entry key="H2" value="116.82583193008806" />
-      <entry key="H4" value="255.9268736483242" />
-      <entry key="D1" value="696.5095543555105" />
-      <entry key="W1" value="847.3789972983024" />
+      <entry key="MS100" value="2.1527793291559907" />
+      <entry key="MS500" value="3.9131792643355077" />
+      <entry key="S2" value="10.525133997793015" />
+      <entry key="S5" value="22.216834074362094" />
+      <entry key="S10" value="34.37167375663403" />
+      <entry key="S30" value="49.9916740355655" />
+      <entry key="S60" value="55.541044338694796" />
+      <entry key="M2" value="58.64758055570407" />
+      <entry key="M5" value="60.83524488117654" />
+      <entry key="M10" value="63.97278961048603" />
+      <entry key="M15" value="69.25002413589269" />
+      <entry key="M30" value="86.24051434597874" />
+      <entry key="H1" value="109.94423046447503" />
+      <entry key="H2" value="162.13563317104874" />
+      <entry key="H4" value="298.98092463537415" />
+      <entry key="D1" value="749.6473965759009" />
+      <entry key="W1" value="907.8304375361433" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -103,23 +79,23 @@
       <entry key="W1" value="0.0" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.16421542950053863" />
-      <entry key="MS500" value="2.593957594148224" />
-      <entry key="S2" value="5.370669453459238" />
-      <entry key="S5" value="6.287384531534285" />
-      <entry key="S10" value="6.632598552758798" />
-      <entry key="S30" value="6.874972296189213" />
-      <entry key="S60" value="6.937160034480087" />
-      <entry key="M2" value="6.97140312471784" />
-      <entry key="M5" value="8.276105930648633" />
-      <entry key="M10" value="16.82443420347045" />
-      <entry key="M15" value="26.348588616058578" />
-      <entry key="M30" value="45.23386556127211" />
-      <entry key="H1" value="65.34032910739414" />
-      <entry key="H2" value="116.82562091462766" />
-      <entry key="H4" value="255.92664908942024" />
-      <entry key="D1" value="696.5094536616324" />
-      <entry key="W1" value="847.3789798047183" />
+      <entry key="MS100" value="2.1033366111202545" />
+      <entry key="MS500" value="3.881947667434076" />
+      <entry key="S2" value="10.504719403528929" />
+      <entry key="S5" value="22.199812837387306" />
+      <entry key="S10" value="34.3580439585266" />
+      <entry key="S30" value="49.98479735423637" />
+      <entry key="S60" value="55.53717958051408" />
+      <entry key="M2" value="58.64552761497594" />
+      <entry key="M5" value="60.8343711433018" />
+      <entry key="M10" value="63.97226485882066" />
+      <entry key="M15" value="69.24958655298245" />
+      <entry key="M30" value="86.2401701090279" />
+      <entry key="H1" value="109.94397574925348" />
+      <entry key="H2" value="162.1354158448413" />
+      <entry key="H4" value="298.980698489159" />
+      <entry key="D1" value="749.6472941302629" />
+      <entry key="W1" value="907.830419641302" />
     </decayedShown>
   </component>
   <component name="ProblemsViewState">

@@ -34,9 +34,8 @@ export default function SecretariatLetter() {
               {CONFERENCE.email}
             </a>{" "}
             with any inquiries.
-            <br />
-            We can not wait for conference day on May 2nd!
           </p>
+          <p>We can not wait for conference day on May 2nd!</p>
         </div>
 
         <div className="mt-8 flex flex-col items-end text-right text-sm md:text-base text-gray-700">
