@@ -86,7 +86,7 @@ export default async function RegisterPage() {
             action={<SignInButton provider={signInProvider} />}
           >
             {open
-              ? "Sign in with Google to register or to see your registration."
+              ? "Sign in with Google using your official school email to register or to see your registration."
               : "Sign in with Google to see your registration."}
           </Message>
         </AuthProvider>
