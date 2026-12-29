@@ -95,8 +95,8 @@ export default function Home() {
 
                 <div className="relative z-30 text-center px-4 md:px-0 max-w-3xl xl:-mt-80 -mt-48">
                     <h1 className="text-white font-bold mb-4">
-            <span className="block text-md font-medium tracking-[0.2em] animate-fade-in-up">
-              {FEATURES.SAVE_THE_DATE ? "SAVE THE DATE" : CONFERENCE.sessionLabel}
+            <span className="block text-md font-medium uppercase tracking-[0.2em] text-balance animate-fade-in-up">
+              {FEATURES.SAVE_THE_DATE ? CONFERENCE.address : CONFERENCE.sessionLabel}
             </span>
                         <span className="block text-3xl md:text-4xl lg:text-5xl xl:text-6xl mb-2 animate-fade-in-down">
               Noble and Greenough

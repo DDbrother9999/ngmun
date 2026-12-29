@@ -15,6 +15,7 @@ export const CONFERENCE = {
   date: "Sunday, May 2, 2027",
   shortDate: "May 2, 2027",
   dateOrdinal: "May 2nd, 2027",
+  address: "10 Campus Drive, Dedham, MA 02026",
   email: "ngmun@nobles.edu",
 } as const;
 
