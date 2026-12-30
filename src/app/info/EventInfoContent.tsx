@@ -3,215 +3,180 @@
 import { Button } from "@/components/ui/button";
 import { AnimateOnScroll } from "@/lib/ScrollUtils";
 import Link from "next/link";
-import { Clock, Mail, MapPin, DollarSign, Calendar } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import Image from "next/image";
 import { CONFERENCE } from "@/config/features";
+import PhotoTile from "@/components/PhotoTile";
 import { useRegistrationOpen } from "@/components/RegistrationStatus";
+
+const SCHEDULE = [
+  { time: "8:30 – 9:00", event: "Opening Ceremony" },
+  { time: "9:00 – 10:30", event: "First Committee Session" },
+  { time: "10:30 – 10:45", event: "Break" },
+  { time: "10:45 – 12:00", event: "Second Committee Session" },
+  { time: "12:00 – 1:00", event: "Lunch" },
+  { time: "1:00 – 3:30", event: "Third Committee Session" },
+  { time: "3:45 – 4:15", event: "Closing Ceremony" },
+];
+
+const textLink = "text-[#4A90E2] hover:text-[#357ABD]";
+
+function SectionHeading({ children }: { children: React.ReactNode }) {
+  return (
+    <h2 className="text-center text-2xl font-bold uppercase tracking-[0.1em] text-black md:text-3xl">
+      {children}
+    </h2>
+  );
+}
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="grid grid-cols-[7rem,minmax(0,1fr)] gap-x-6 py-4 sm:grid-cols-[10rem,minmax(0,1fr)]">
+      <dt className="font-bold tabular-nums">{label}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+
 export default function EventInfoContent() {
   const registrationOpen = useRegistrationOpen();
   return (
-    <main className="min-h-screen bg-gray-50 flex flex-col items-center justify-center">
-      {/* Hero section with parallax */}
-      <div className="w-full h-[60vh] relative overflow-hidden flex items-center justify-center">
-        <div className="absolute inset-0 bg-blue-800/20 z-10"></div>
-        <div className="absolute inset-0 bg-black/20 z-20"></div>
+    <main className="min-h-screen bg-white">
+      <div className="relative flex h-[60vh] w-full items-center justify-center overflow-hidden">
+        <div className="absolute inset-0 z-10 bg-[#17324D]/40"></div>
+        <div className="absolute inset-0 z-20 bg-black/30"></div>
 
         <div className="absolute inset-0">
           <Image
             src="/infoBg.jpg"
-            alt="Registration Background"
-            layout="fill"
-            objectFit="cover"
+            alt=""
+            fill
+            className="object-cover"
             quality={100}
             priority
           />
         </div>
 
-        <div className="relative z-30 text-center px-4">
-          <h1 className="text-white font-bold mb-4">
-            <span className="block text-3xl md:text-4xl lg:text-5xl mb-2 animate-fade-in-down">
-              Event Information
-            </span>
+        <div className="relative z-30 px-4 text-center">
+          <h1 className="animate-fade-in-down text-4xl font-bold uppercase tracking-[0.08em] text-white md:text-5xl lg:text-6xl">
+            Event Information
           </h1>
-          <p className="text-white text-base md:text-lg animate-fade-in">
-            Everything you need to know about {CONFERENCE.name}
+          <p className="animate-fade-in mt-4 text-sm font-semibold uppercase tracking-[0.2em] text-white/80 md:text-base">
+            {CONFERENCE.name}
           </p>
         </div>
       </div>
 
-      <div className="relative z-40 pt-12 pb-8 px-4 md:px-0 max-w-3xl">
-        {/* Main content card */}
-        <div className="bg-white shadow-lg rounded-3xl p-8 mb-8">
-          {/* Key Information Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
-            {/* Location Card */}
-            <AnimateOnScroll>
-              <Link
-                href="https://www.google.com/maps/place/Noble+and+Greenough+School/@42.2475,-71.1723,15z"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block p-6 border rounded-xl transition-all duration-300 hover:shadow-lg hover:border-[#4A90E2]"
-              >
-                <div className="flex items-center mb-4">
-                  <MapPin className="w-6 h-6 text-[#4A90E2] mr-2" />
-                  <h3 className="text-xl font-bold text-black">Location</h3>
-                </div>
-                <p className="text-gray-600">
+      <div className="mx-auto max-w-4xl px-6">
+        <section className="grid gap-4 border-b border-gray-200 py-16 sm:grid-cols-2">
+          <AnimateOnScroll>
+            <PhotoTile
+              href="https://www.google.com/maps/place/Noble+and+Greenough+School/@42.2475,-71.1723,15z"
+              target="_blank"
+              rel="noopener noreferrer"
+              image="/background.jpg"
+              imagePosition="58% center"
+              title="Location"
+              subtitle={
+                <>
                   Noble and Greenough School
                   <br />
                   10 Campus Drive
                   <br />
                   Dedham, MA 02026
-                </p>
-                <p className="text-[#4A90E2] mt-2 text-sm flex items-center">
-                  View on Google Maps
-                  <svg
-                    className="w-4 h-4 ml-1"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
-                    />
-                  </svg>
-                </p>
-              </Link>
-            </AnimateOnScroll>
+                </>
+              }
+              footer="View on Google Maps"
+            />
+          </AnimateOnScroll>
 
-            {/* Contact Card */}
-            <AnimateOnScroll>
-              <Link
-                href="mailto:ngmun@nobles.edu"
-                className="block p-6 border rounded-xl transition-all duration-300 hover:shadow-lg hover:border-[#4A90E2]"
-              >
-                <div className="flex items-center mb-4">
-                  <Mail className="w-6 h-6 text-[#4A90E2] mr-2" />
-                  <h3 className="text-xl font-bold text-black">Contact</h3>
-                </div>
-                <p className="text-gray-600">
+          <AnimateOnScroll>
+            <PhotoTile
+              href={`mailto:${CONFERENCE.email}`}
+              image="/registrationBg.jpg"
+              title="Contact"
+              subtitle={
+                <>
                   Email: NGMUN@nobles.edu
                   <br />
                   All correspondence should be directed to this address
-                </p>
-                <p className="text-[#4A90E2] mt-2 text-sm flex items-center">
-                  Send us an email
-                  <svg
-                    className="w-4 h-4 ml-1"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
-                    />
-                  </svg>
-                </p>
-              </Link>
-            </AnimateOnScroll>
-          </div>
-
-          {/* Schedule Section */}
-          <AnimateOnScroll>
-            <div className="mb-12">
-              <div className="flex items-center mb-4">
-                <Clock className="w-6 h-6 text-[#4A90E2] mr-2" />
-                <h2 className="text-2xl font-bold text-black">
-                  Conference Schedule
-                </h2>
-              </div>
-              <div className="space-y-3 text-gray-600">
-                <p>8:30 – 9:00 — Opening Ceremony</p>
-                <p>9:00 – 10:30 — First Committee Session</p>
-                <p>10:30 – 10:45 — Break</p>
-                <p>10:45 – 12:00 — Second Committee Session</p>
-                <p>12:00 – 1:00 — Lunch</p>
-                <p>1:00 – 3:30 — Third Committee Session</p>
-                <p>3:45 – 4:15 — Closing Ceremony</p>
-              </div>
-            </div>
+                </>
+              }
+              footer="Send us an email"
+            />
           </AnimateOnScroll>
+        </section>
 
-          {/* Important Dates */}
+        <section className="border-b border-gray-200 py-16">
           <AnimateOnScroll>
-            <div className="mb-12">
-              <div className="flex items-center mb-4">
-                <Calendar className="w-6 h-6 text-[#4A90E2] mr-2" />
-                <h2 className="text-2xl font-bold text-black">Key Dates</h2>
-              </div>
-              <div className="space-y-3 text-gray-600">
-                {/* <p>
-                  April 26 — Position papers due via email to committee chairs.
-                  See the{" "}
-                  {FEATURES.SHOW_COMMITTEES ? (
-                    <Link
-                      className={"text-[#4A90E2] hover:underline"}
-                      href={"/committees"}
-                    >
-                      committees page
-                    </Link>
-                  ) : (
-                    "committees page"
-                  )}{" "}
-                  for chair emails and the background.
-                </p> */}
-                <p>{CONFERENCE.shortDate} — Conference Day</p>
-              </div>
-            </div>
+            <SectionHeading>Conference Schedule</SectionHeading>
+            <dl className="mx-auto mt-8 max-w-xl divide-y divide-gray-200 text-black">
+              {SCHEDULE.map(({ time, event }) => (
+                <Row key={time} label={time}>
+                  {event}
+                </Row>
+              ))}
+            </dl>
           </AnimateOnScroll>
+        </section>
 
-          {/* Pricing Information */}
+        <section className="border-b border-gray-200 py-16">
           <AnimateOnScroll>
-            <div className="mb-12">
-              <div className="flex items-center mb-4">
-                <DollarSign className="w-6 h-6 text-[#4A90E2] mr-2" />
-                <h2 className="text-2xl font-bold text-black">
-                  Pricing & Payment
-                </h2>
-              </div>
-              <div className="space-y-4 text-gray-600">
-                <p>
-                  The registration fee for NGMUN is $40 per delegate. There is
-                  no additional delegation or school fee.
-                </p>
-
-                <p>
-                  Please bring your payment with you on the day of the
-                  conference. Note that we are no longer accepting mailed
-                  checks. We appreciate your understanding.
-                </p>
-              </div>
-            </div>
+            <SectionHeading>Key Dates</SectionHeading>
+            <dl className="mx-auto mt-8 max-w-xl divide-y divide-gray-200 text-black">
+              <Row label="Dec 22, 2026">Registration Opens</Row>
+              <Row label="Apr 13, 2027">Registration Closes</Row>
+              {/* <Row label="April 26">
+                Position papers due via email to committee chairs. See the{" "}
+                {FEATURES.SHOW_COMMITTEES ? (
+                  <Link className={textLink} href="/committees">
+                    committees page
+                  </Link>
+                ) : (
+                  "committees page"
+                )}{" "}
+                for chair emails and the background.
+              </Row> */}
+              <Row label={CONFERENCE.shortDate}>Conference Day</Row>
+            </dl>
           </AnimateOnScroll>
+        </section>
 
-          {/* Registration Button */}
-          <div className="text-center">
-            {registrationOpen ? (
-              <Link href="/register">
-                <Button className="bg-[#4A90E2] hover:bg-[#357ABD] text-white px-8 py-3 rounded-full">
-                  Register Now
-                </Button>
-              </Link>
-            ) : (
-              <p className="text-gray-600 text-sm md:text-base max-w-xl mx-auto">
-                Information regarding registration, committees, and background
-                guides will be released soon! Please email{" "}
-                <Link
-                  href={`mailto:${CONFERENCE.email}`}
-                  className="text-[#4A90E2] hover:underline"
-                >
-                  {CONFERENCE.email}
-                </Link>{" "}
-                with any questions or concerns.
+        <section className="border-b border-gray-200 py-16">
+          <AnimateOnScroll>
+            <SectionHeading>Pricing &amp; Payment</SectionHeading>
+            <div className="mx-auto mt-8 max-w-xl space-y-5 leading-relaxed text-black">
+              <p>
+                The registration fee for NGMUN is $40 per delegate. There is no
+                additional delegation or school fee.
               </p>
-            )}
-          </div>
+              <p>
+                Please bring your payment with you on the day of the conference.
+                Note that we are no longer accepting mailed checks. We
+                appreciate your understanding.
+              </p>
+            </div>
+          </AnimateOnScroll>
+        </section>
+
+        <div className="py-12 text-center">
+          {registrationOpen ? (
+            <Link href="/register">
+              <Button className="inline-flex items-center gap-2 rounded-full border-2 border-[#4A90E2] bg-white px-4 py-1 text-sm text-[#4A90E2] transition-colors duration-200 hover:bg-[#4A90E2] hover:text-white">
+                Register Now
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </Link>
+          ) : (
+            <p className="mx-auto max-w-xl leading-relaxed text-black">
+              Information regarding registration, committees, and background
+              guides will be released soon! Please email{" "}
+              <a href={`mailto:${CONFERENCE.email}`} className={textLink}>
+                {CONFERENCE.email}
+              </a>{" "}
+              with any questions or concerns.
+            </p>
+          )}
         </div>
       </div>
     </main>

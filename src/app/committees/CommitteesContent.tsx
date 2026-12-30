@@ -1,10 +1,10 @@
 'use client'
 
-import Link from 'next/link';
 import Image from 'next/image';
 import { AnimateOnScroll } from "@/lib/ScrollUtils";
 import COMMITTEES, { Committee } from "@/StaffData/Committees";
 import { CONFERENCE } from "@/config/features";
+import PhotoTile from "@/components/PhotoTile";
 
 const TINTS = [
     '#17324D',
@@ -19,44 +19,6 @@ const SECTIONS: { heading: string; type: Committee['type'] }[] = [
     { heading: "General Assembly", type: "General Assembly" },
     { heading: "Crisis", type: "Crisis" }
 ];
-
-function CommitteeTile({ committee, index }: { committee: Committee; index: number }) {
-    return (
-        <AnimateOnScroll>
-            <Link
-                href={`/committees/${committee.id}`}
-                className="group relative block aspect-square overflow-hidden"
-            >
-                <Image
-                    src={committee.image}
-                    alt=""
-                    fill
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                    className="object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-                <div
-                    className="absolute inset-0 mix-blend-multiply"
-                    style={{ backgroundColor: TINTS[index % TINTS.length], opacity: 0.5 }}
-                />
-                <div className="absolute inset-0 bg-black/45 transition-colors duration-300 group-hover:bg-black/55" />
-                <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/60 to-transparent" />
-
-                <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-white">
-                    <p className="text-2xl font-bold uppercase leading-tight tracking-[0.12em]">
-                        {committee.committeeName}
-                    </p>
-                    <p className="mt-3 text-sm leading-snug text-white/90">
-                        {committee.title}
-                    </p>
-                </div>
-
-                <p className="absolute inset-x-0 bottom-0 p-5 text-center text-xs font-semibold uppercase tracking-[0.15em] text-white/85">
-                    {committee.chairs.map((chair) => chair.name).join(" & ")}
-                </p>
-            </Link>
-        </AnimateOnScroll>
-    );
-}
 
 export default function CommitteesContent() {
     return (
@@ -105,11 +67,16 @@ export default function CommitteesContent() {
 
                             <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                                 {sectionCommittees.map((committee) => (
-                                    <CommitteeTile
-                                        key={committee.id}
-                                        committee={committee}
-                                        index={COMMITTEES.indexOf(committee)}
-                                    />
+                                    <AnimateOnScroll key={committee.id}>
+                                        <PhotoTile
+                                            href={`/committees/${committee.id}`}
+                                            image={committee.image}
+                                            title={committee.committeeName}
+                                            subtitle={committee.title}
+                                            footer={committee.chairs.map((chair) => chair.name).join(" & ")}
+                                            tint={TINTS[COMMITTEES.indexOf(committee) % TINTS.length]}
+                                        />
+                                    </AnimateOnScroll>
                                 ))}
                             </div>
                         </section>
